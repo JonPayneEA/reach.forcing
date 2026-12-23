@@ -9,7 +9,7 @@ uncertainty, ensembles and exports for pdmS7.
 **Scope.** Downstream of fetching and checking only.
 
 - Fetching belongs to `reach.io`. reach.forcing never calls an API or reads a remote store.
-- Quality control belongs to `reach.validate`. reach.forcing reads QC flags; it never sets them.
+- Quality control belongs to `reach.io`. reach.forcing reads QC flags; it never sets them.
 - Models belong to `reach.hydro` and pdmS7.
 
 ## Conventions

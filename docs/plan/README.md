@@ -2,7 +2,7 @@
 
 The end-to-end plan for rainfall inputs: from the gauge archive, H19, HadUK-Grid and SAAR,
 through quality control and catchment averaging, to model forcing with its uncertainty attached.
-reach.forcing implements the downstream part; `reach.io` fetches and `reach.validate` checks.
+reach.forcing implements the downstream part; `reach.io` fetches and checks.
 
 | Part | What it covers |
 |---|---|

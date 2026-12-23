@@ -7,8 +7,7 @@ source comparisons, data build and the explorer specification, is in [docs/plan]
 
 | Package | Job |
 |---|---|
-| `reach.io` | Fetching and the Bronze store; reading Silver |
-| `reach.validate` | Quality control of every series: the rule book, its test cases, flags |
+| `reach.io` | Fetching and the Bronze store; reading Silver; quality control of every series: the rule book, its test cases, flags |
 | **`reach.forcing`** | Everything downstream of checked data that a model needs |
 | `reach.hydro`, pdmS7 | The models |
 

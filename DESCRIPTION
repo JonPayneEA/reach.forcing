@@ -8,8 +8,8 @@ Description: Turns checked hydrometric and meteorological data into the forcing 
     operational forecasting system makes it (fixed Thiessen weights scaled up when gauges
     fail, a radar fallback, and a switch to radar below a temperature threshold), computes
     Thiessen weights from gauge locations and catchment boundaries, and measures each gauge
-    against long-term references. Part of the reach.* family: data arrive through reach.io
-    and are checked by reach.validate; reach.forcing fetches nothing itself.
+    against long-term references. Part of the reach.* family: data arrive through reach.io,
+    which also checks them; reach.forcing fetches nothing itself.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

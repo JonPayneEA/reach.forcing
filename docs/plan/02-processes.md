@@ -91,7 +91,7 @@ Before a calibration, the modeller reviews the catchment's flags, chooses a gaug
 | Inputs | `catchment_rain`, `catchment_checks` and `gauge_series_qc` for the catchment, or raw gauge files; flow; PET; temperature |
 | Outputs | Forcing for calibration; a preparation record in the calibration log |
 | Done when | The preparation record is signed off and the calibration log cites the input versions |
-| Tools | `reach.validate` (`gauge_checks()`, `neighbour_checks()`); `reach.forcing` (`source_checks()`, `gauge_weights()`, `compare_weightings()`); pdmS7 (`water_balance()`, `find_events()`, `screen_events()`) |
+| Tools | `reach.io` (`gauge_checks()`, `neighbour_checks()`); `reach.forcing` (`source_checks()`, `gauge_weights()`, `compare_weightings()`); pdmS7 (`water_balance()`, `find_events()`, `screen_events()`) |
 | Roles | Modeller prepares; a second modeller reviews; Steward consulted on disputed flags |
 
 1. **Gather.** Pull the national tables, or, where they do not exist yet, run the local checks on raw files under the same rule version.
