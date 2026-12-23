@@ -8,8 +8,7 @@ packages that fetch and check data and the models that use it:
 
 | Package | Job |
 |---|---|
-| `reach.io` | Fetches data (EA Hydrology API, WISKI, CEDA, Copernicus) and keeps the Bronze store |
-| `reach.validate` | Checks every series: the rule book, its test cases, QC flags |
+| `reach.io` | Fetches data (EA Hydrology API, WISKI, CEDA, Copernicus), keeps the Bronze store and checks every series: the rule book, its test cases, QC flags |
 | **`reach.forcing`** | Weighting, catchment rain, source comparisons, event uncertainty, ensembles, exports |
 | `reach.hydro`, pdmS7 | The models |
 

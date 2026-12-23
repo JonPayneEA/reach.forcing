@@ -71,7 +71,7 @@ A modeller working on one catchment needs the same checks and gauge weighting in
 | `merge_rainfall()`, `rainfall_cross_validation()` | Thiessen, multiquadric and conditional merging with radar; leave-one-gauge-out errors | In pdmS7 |
 | `check_inputs()`, `water_balance()`, `gauge_response()`, `screen_events()` | Input checks, annual balance and Budyko limits, each gauge's response, flagged events left out | In pdmS7 |
 
-The checks live in `reach.validate` and the weighting and comparison tools in `reach.forcing`, both separate from pdmS7. Neither fetches anything itself: every download goes through `reach.io`. The local tools read either raw files or the national tables, so they work now and carry on working once Databricks supplies the data.
+The checks live in `reach.io` and the weighting and comparison tools in `reach.forcing`, both separate from pdmS7. `reach.forcing` fetches nothing itself: every download goes through `reach.io`. The local tools read either raw files or the national tables, so they work now and carry on working once Databricks supplies the data.
 
 ## The chain
 
@@ -235,7 +235,7 @@ The inputs chain is a shared data product, governed as one, like the hydrologica
 
 ## Open decisions and next steps
 
-Decided: gauge quality control runs in Databricks, nationally. The checks go in `reach.validate` (the rule book, its golden cases, `gauge_checks()`, `neighbour_checks()`), as `reach.io` already plans. Everything downstream goes in `reach.forcing`: weighting, catchment rain, source comparisons, event uncertainty, ensembles and exports. Both fetch through `reach.io`. pdmS7 suggests `reach.forcing`, and its rainfall tools move there once it is stable, with aliases kept. Each package has its own repository, CI and versions; `reach.forcing`'s first release rebuilds the operational catchment rain, with `gauge_weights()` and the long-term statistics.
+Decided: gauge quality control runs in Databricks, nationally. The checks go in `reach.io` (the rule book, its golden cases, `gauge_checks()`, `neighbour_checks()`). Everything downstream goes in `reach.forcing`: weighting, catchment rain, source comparisons, event uncertainty, ensembles and exports. It fetches through `reach.io`. pdmS7 suggests `reach.forcing`, and its rainfall tools move there once it is stable, with aliases kept. Each package has its own repository, CI and versions; `reach.forcing`'s first release rebuilds the operational catchment rain, with `gauge_weights()` and the long-term statistics.
 
 Still open:
 
