@@ -29,6 +29,15 @@ reach.forcing fetches nothing itself: every download goes through `reach.io`.
 | `screen_events()` | Sets aside events the record cannot support: small rises, gaps, quick flow above rain, flagged data |
 | `water_balance()` | Each water year's rain, evaporation and flow against the Budyko limits, with a double-mass curve and the baseflow index |
 | `flow_quality()` | Whether a flow record's quality flags sit where they matter |
+| `merge_rainfall()`, `rainfall_field()` | Catchment average rain, or the field itself, from gauges alone or merged with radar: Thiessen, inverse distance, multiquadric, kriging or conditional merging |
+| `rainfall_variogram()`, `rainfall_cross_validation()` | How gauges differ with distance, and how well each method predicts a gauge left out |
+| `h19_radar()`, `h19_layouts()`, `h19_processed()` | Reads H19 radar files over an extent, after checking their layouts |
+| `read_boundary()`, `distance_to_boundary()`, `catchment_mask()` | The catchment's outline, how far each gauge is from it, and the grid cells inside it |
+| `read_lta_grid()`, `lta_at()` | Long-term average rain from a grid, over the catchment or at a gauge |
+| `gauge_response()`, `gauge_influence()` | Which gauge the river's quick response follows, and what each gauge adds to an average |
+| `clock_check()` | Whether a rain series' clock is out, in summer time or all year |
+| `radar_by_season()`, `radar_season_factors()`, `test_season_factors()` | Radar against gauges through the year, monthly factors to correct it, and whether they hold in years left out |
+| `pet_check()`, `oudin_pet()` | Evaporation against Oudin's estimate from air temperature |
 | `event_uncertainty()` | Each event's rain uncertainty without a model (source spread, ensemble range, runoff ratio and its range, season and wetness envelope, timing) and its use in calibration: full weight, a lower weight, exclusion or review |
 
 ```r
@@ -41,7 +50,7 @@ operational_rain(rain, weights = c(A = 0.6, B = 0.4), h19 = c(2, 2, 2, 5),
 
 ## What comes next
 
-Catchment totals by source, the challenger
+`compare_rain()` and its report move here from `reach.hydro`. After that: catchment totals by source, the challenger
 weightings, the rain error model and ensembles, and the export bundle for pdmS7. The design is
 in the plan, [Rainfall inputs and uncertainty: an end-to-end plan](docs/plan/).
 
@@ -55,6 +64,9 @@ remotes::install_github("JonPayneEA/reach.forcing")
 The search for events is compiled C, so installing from source needs a compiler (Rtools on Windows).
 `reach.hydro` draws the plots of events, the water balance and the flow's flags: load it, or `flode`,
 to use `plot()` on them.
+
+Some readers need an optional package: `ncdf4` for H19 and long-term average grids, `nanoparquet` or
+`arrow` for processed H19, and `sf` for a boundary in a shapefile or GeoPackage.
 
 ## Licence
 
