@@ -8,7 +8,20 @@ rain_code <- function() {
                  ls(ns, all.names = TRUE), value = TRUE)
   stages <- stages[vapply(stages, function(s) is.function(get(s, envir = ns)), TRUE)]
   c(readLines(system.file("scripts", "compare_rain.R", package = "reach.forcing")),
-    unlist(lapply(stages, function(s) deparse(get(s, envir = ns), width.cutoff = 500L))))
+    unlist(lapply(stages, function(s) {
+      deparse(without_counters(body(get(s, envir = ns))), width.cutoff = 500L)
+    })))
+}
+
+# Code without the counters covr puts in to measure coverage: it turns `x` into
+# `if (TRUE) { <a call into covr>; x }`, which splits the lines the tests look for.
+without_counters <- function(x) {
+  if (!is.call(x)) return(x)
+  counted <- identical(x[[1]], quote(`if`)) && isTRUE(x[[2]]) && is.call(x[[3]]) &&
+    length(x[[3]]) == 3 && "covr" %in% all.names(x[[3]][[2]])
+  if (counted) return(without_counters(x[[3]][[3]]))
+  for (i in seq_along(x)) if (is.call(x[[i]])) x[[i]] <- without_counters(x[[i]])
+  x
 }
 
 # The HOW TO READ notes of the rain comparison's plots.

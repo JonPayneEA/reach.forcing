@@ -20,7 +20,7 @@ test_that("the hand-off reads back as written, its paths from its own folder", {
   folder <- comparison()
   ci <- read_calibration_inputs(folder)
   expect_s3_class(ci, "pdm_calibration_inputs")
-  home <- normalizePath(folder)
+  home <- normalizePath(folder, winslash = "/")
   # The order is kept: the first calibrates.
   expect_identical(names(ci$rain), c("thiessen", "multiquadric"))
   expect_identical(ci$rain$thiessen, file.path(home, "catchment_rain", "thiessen.csv"))

@@ -86,7 +86,7 @@ test_that("folders are taken from the settings file's folder; file names are lef
   path <- write_settings("data_folder: inputs", "output_folder: /tmp/out",
                          "flow_file: flow_39001.csv", folder = folder)
   s <- read_rain_settings(path)
-  expect_identical(s$data_folder, file.path(normalizePath(folder), "inputs"))
+  expect_identical(s$data_folder, file.path(normalizePath(folder, winslash = "/"), "inputs"))
   expect_identical(s$output_folder, "/tmp/out")
   expect_identical(s$flow_file, "flow_39001.csv")
   expect_null(s$radar_folder)
