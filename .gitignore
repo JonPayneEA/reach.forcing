@@ -1,4 +1,7 @@
 .Rhistory
+*.o
+*.so
+*.dll
 .RData
 .Rproj.user/
 *.Rcheck/
@@ -8,3 +11,4 @@
 /doc/
 /Meta/
 .Renviron
+_problems/

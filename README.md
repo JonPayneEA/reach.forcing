@@ -25,6 +25,10 @@ reach.forcing fetches nothing itself: every download goes through `reach.io`.
 | `daily_agreement()` | Daily agreement with neighbours and H19: hit and false-alarm rates, dry-while-wet and wet-while-dry days by month, bias by band of daily total |
 | `timing_offset()` | The lag at which a gauge best matches its H19 pixel: clock and summer-time errors |
 | `temperature_bands()` | Gauge against H19 by band of air temperature: the evidence for the cold-weather switch |
+| `find_events()`, `response_time_dmca()` | Rainfall-runoff events and the catchment's response time, from the records alone (DMCA-ESR) |
+| `screen_events()` | Sets aside events the record cannot support: small rises, gaps, quick flow above rain, flagged data |
+| `water_balance()` | Each water year's rain, evaporation and flow against the Budyko limits, with a double-mass curve and the baseflow index |
+| `flow_quality()` | Whether a flow record's quality flags sit where they matter |
 | `event_uncertainty()` | Each event's rain uncertainty without a model (source spread, ensemble range, runoff ratio and its range, season and wetness envelope, timing) and its use in calibration: full weight, a lower weight, exclusion or review |
 
 ```r
@@ -47,6 +51,10 @@ in the plan, [Rainfall inputs and uncertainty: an end-to-end plan](docs/plan/).
 # install.packages("remotes")
 remotes::install_github("JonPayneEA/reach.forcing")
 ```
+
+The search for events is compiled C, so installing from source needs a compiler (Rtools on Windows).
+`reach.hydro` draws the plots of events, the water balance and the flow's flags: load it, or `flode`,
+to use `plot()` on them.
 
 ## Licence
 

@@ -1,3 +1,13 @@
+# reach.forcing 0.1.0
+
+- The events and water balance functions come here from `reach.hydro`, unchanged:
+  `find_events()`, `response_time_dmca()`, `screen_events()`, `water_balance()` and
+  `flow_quality()`. `reach.hydro` uses them from here, and still draws their plots, so load it
+  (or `flode`) to use `plot()` on what they return.
+- The search for events is compiled C (`src/events_core.c`), so installing from source needs a
+  compiler. `options(reach.forcing.engine = "r")` runs the slower R version instead, as
+  `reach.hydro.engine` did before.
+
 # reach.forcing 0.0.0.9000
 
 - `ratio_checks()` takes its seed from `reach.utils::with_seed()`, in place of a copy kept here.
