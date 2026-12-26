@@ -1,4 +1,7 @@
 .Rhistory
+*.o
+*.so
+*.dll
 .RData
 .Rproj.user/
 *.Rcheck/

@@ -4,7 +4,7 @@
 
 **reach.forcing** turns checked data into model forcing for the EA Flood Forecast Modelling
 team: catchment rain built the operational way, gauge weights, source comparisons, event
-uncertainty, ensembles and exports for pdmS7.
+uncertainty, events, the water balance, ensembles and exports for pdmS7.
 
 **Scope.** Downstream of fetching and checking only.
 
@@ -16,7 +16,10 @@ uncertainty, ensembles and exports for pdmS7.
 
 - R (>= 4.1). Core functions take plain vectors, matrices and data frames, so they do not
   depend on any other package's classes; adapters to `reach.io` S7 objects come separately.
-- Imports kept to base R and `stats` unless a dependency clearly earns its place.
+- `reach.hydro` calls this package for events and the water balance; never call it back.
+- `src/events_core.c` is plain C99 with no R dependency. `src/events.cpp` binds it through cpp11
+  (build time only), and `R/events.R` keeps the R reference version the tests compare it with.
+- Imports kept to base R, `stats` and `reach.utils` unless a dependency clearly earns its place.
 - Times in UTC at the step start; depths in mm per step; coordinates in metres on British
   National Grid.
 - Every R file starts with the Flode header block (Tool, Description, Flode Module, Author,
