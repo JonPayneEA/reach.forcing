@@ -75,13 +75,15 @@
 #' @examples
 #' set.seed(4)
 #' n <- 24 * 120
-#' forcing <- data.frame(rain = ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 0),
-#'                       pet = 0.05)
-#' flow <- run_pdm(pdm_model(area_km2 = 20), forcing)$output$q_m3s
-#' events <- find_events(forcing$rain, flow, dt = 1, area_km2 = 20)
+#' rain <- ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 0)
+#' # Rain through a unit hydrograph over a steady baseflow, 20 km2
+#' shape <- dgamma(0:47, 3, 0.4)
+#' quick <- stats::filter(c(rep(0, 47), rain), 0.4 * shape / sum(shape), sides = 1)[-(1:47)]
+#' flow <- 3 + quick * 20 / 3.6
+#' events <- find_events(rain, flow, dt = 1, area_km2 = 20)
 #' screened <- screen_events(events, flow, min_rise = 0.5)
 #' table(screened$flags)
-#' @seealso [find_events()], [calibrate_pdm()], [calibration_checks()]
+#' @seealso [find_events()], `reach.hydro::calibrate_pdm()`, `reach.hydro::calibration_checks()`
 #' @export
 screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_gap = 0.1,
                           highest_gauged_m3s = NULL, quality = NULL,

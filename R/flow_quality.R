@@ -44,7 +44,7 @@
 #'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code),
 #'   `by_year` (`water_year`, such as `2023/24`, `steps`, `flagged`, `share`) and `record`
 #'   (`time`, `flow`, `flagged` and `missing` at each step, for the record plot). `plot()` and
-#'   `autoplot()` draw it: see [plot.pdm_flow_quality()].
+#'   `autoplot()` draw it: see `reach.hydro::plot.pdm_flow_quality()`.
 #' @examples
 #' time <- seq(as.POSIXct("2020-10-01", tz = "UTC"), by = "hour", length.out = 24 * 365)
 #' set.seed(1)
@@ -52,7 +52,7 @@
 #' # Every flow in the highest 1% estimated: the flags gather at the peaks.
 #' quality <- ifelse(flow > stats::quantile(flow, 0.99), "Estimated", "Good")
 #' flow_quality(time, flow, quality)$verdict
-#' @seealso [calibration_mask()], whose `mask_quality` leaves flagged flow out of calibration
+#' @seealso `reach.hydro::calibration_mask()`, whose `mask_quality` leaves flagged flow out of calibration
 #' @export
 flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing",
                          water_year_start = 10, peak_share = 0.1, year_share = 0.2,

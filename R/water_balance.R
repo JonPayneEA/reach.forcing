@@ -195,4 +195,3 @@ print.pdm_water_balance <- function(x, ...) {
     cat("Nothing implausible found\n")
   invisible(x)
 }
-

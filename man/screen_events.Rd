@@ -103,13 +103,15 @@ but rarely its timing, and these are usually the events that matter most. Add
 \examples{
 set.seed(4)
 n <- 24 * 120
-forcing <- data.frame(rain = ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 0),
-                      pet = 0.05)
-flow <- run_pdm(pdm_model(area_km2 = 20), forcing)$output$q_m3s
-events <- find_events(forcing$rain, flow, dt = 1, area_km2 = 20)
+rain <- ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 0)
+# Rain through a unit hydrograph over a steady baseflow, 20 km2
+shape <- dgamma(0:47, 3, 0.4)
+quick <- stats::filter(c(rep(0, 47), rain), 0.4 * shape / sum(shape), sides = 1)[-(1:47)]
+flow <- 3 + quick * 20 / 3.6
+events <- find_events(rain, flow, dt = 1, area_km2 = 20)
 screened <- screen_events(events, flow, min_rise = 0.5)
 table(screened$flags)
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=calibrate_pdm]{calibrate_pdm()}}, \code{\link[=calibration_checks]{calibration_checks()}}
+\code{\link[=find_events]{find_events()}}, \code{reach.hydro::calibrate_pdm()}, \code{reach.hydro::calibration_checks()}
 }
