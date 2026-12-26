@@ -1,3 +1,17 @@
+# reach.forcing 0.2.0
+
+- The parts of the rain comparison that stand alone come here from `reach.hydro`, unchanged:
+  - catchment rain from gauges and radar: `merge_rainfall()`, `rainfall_field()`,
+    `rainfall_variogram()`, `rainfall_cross_validation()` and `catchment_mask()`;
+  - reading H19 radar: `h19_radar()`, `h19_layouts()` and `h19_processed()`;
+  - boundaries and long-term averages: `read_boundary()`, `distance_to_boundary()`,
+    `read_lta_grid()` and `lta_at()`;
+  - checks: `clock_check()`, `gauge_influence()`, `gauge_response()`, `radar_by_season()`,
+    `radar_season_factors()`, `test_season_factors()`, `pet_check()` and `oudin_pet()`.
+- Reading H19 and long-term average grids needs `ncdf4`, processed H19 in Parquet needs
+  `nanoparquet` or `arrow`, and a boundary in a shapefile or GeoPackage
+  needs `sf`. All four are optional.
+
 # reach.forcing 0.1.0
 
 - The events and water balance functions come here from `reach.hydro`, unchanged:
