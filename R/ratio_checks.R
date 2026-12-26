@@ -9,7 +9,7 @@
 # Tier:         1
 # Inputs:       Monthly totals (mm) of the gauge and the reference; their water years and months
 # Outputs:      A data frame of checks in the catchment_checks layout
-# Dependencies: none
+# Dependencies: reach.utils
 # ============================================================
 
 #' Drift and breaks: a gauge against a reference, month by month
@@ -77,7 +77,7 @@ ratio_checks <- function(gauge, reference, year, month = NULL, limits = c(0.9, 1
   rows <- list()
   # Typical ratio, with a bootstrap over water years so months in one year move together
   typical <- if (length(r)) exp(stats::median(r)) else NA_real_
-  ci <- if (length(r)) .with_seed(seed, .boot_years(r, yr, boot, level)) else c(NA, NA)
+  ci <- if (length(r)) reach.utils::with_seed(seed, .boot_years(r, yr, boot, level)) else c(NA, NA)
   rows$typical <- .row("typical_ratio", typical, ci[1], ci[2], length(r),
                        if (length(r) < min_months) "too_few" else .interval_flag(ci, limits))
   rows$spread <- .row("spread", if (length(r)) stats::mad(r) else NA_real_, NA, NA, length(r),
@@ -163,15 +163,4 @@ ratio_checks <- function(gauge, reference, year, month = NULL, limits = c(0.9, 1
   u <- vapply(seq_len(n - 1L), function(t) sum(s[(t + 1L):n, seq_len(t)]), numeric(1))
   k <- max(abs(u))
   list(index = which.max(abs(u)), p = min(1, 2 * exp(-6 * k^2 / (n^3 + n^2))), k = k)
-}
-
-# Runs code with a seed when given, restoring the caller's random state afterwards.
-.with_seed <- function(seed, code) {
-  if (is.null(seed)) return(code)
-  had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  if (had) old <- get(".Random.seed", envir = globalenv())
-  on.exit(if (had) assign(".Random.seed", old, envir = globalenv())
-          else rm(".Random.seed", envir = globalenv()))
-  set.seed(seed)
-  force(code)
 }

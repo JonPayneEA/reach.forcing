@@ -1,5 +1,8 @@
 # reach.forcing 0.0.0.9000
 
+- `ratio_checks()` takes its seed from `reach.utils::with_seed()`, in place of a copy kept here.
+  Its results are unchanged, and no longer depend on a random number generator chosen with
+  `RNGkind()`. reach.utils is now an `Imports` dependency.
 - `event_uncertainty()` measures each event's rain uncertainty before calibration, without a
   model, and gives it a use: excluded when quick flow exceeds even the highest plausible rain,
   sent for review when its runoff ratio is unusual for its season and wetness or its timing is

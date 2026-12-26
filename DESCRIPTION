@@ -16,11 +16,13 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
+    reach.utils (>= 0.3.0),
     stats,
     utils
 Suggests:
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+Remotes: JonPayneEA/reach.utils
 URL: https://github.com/JonPayneEA/reach.forcing
 BugReports: https://github.com/JonPayneEA/reach.forcing/issues
 RoxygenNote: 7.3.3
