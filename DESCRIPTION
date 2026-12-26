@@ -1,6 +1,6 @@
 Package: reach.forcing
 Title: Model Forcing from Checked Rain Gauge, Radar and Gridded Data
-Version: 0.2.0
+Version: 0.3.0
 Authors@R: person("Jonathan", "Payne", email = "jonathan.payne@environment-agency.gov.uk",
     role = c("aut", "cre"))
 Description: Turns checked hydrometric and meteorological data into the forcing that
@@ -17,20 +17,24 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
+    data.table,
     graphics,
     grDevices,
-    reach.utils (>= 0.5.0),
+    reach.utils (>= 0.6.0),
     stats,
-    utils
+    utils,
+    yaml
 LinkingTo: cpp11
 Suggests:
     arrow,
     nanoparquet,
     ncdf4,
+    reach.io,
     sf,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    withr
 Config/testthat/edition: 3
-Remotes: JonPayneEA/reach.utils
+Remotes: JonPayneEA/reach.utils, JonPayneEA/reach.io
 URL: https://github.com/JonPayneEA/reach.forcing
 BugReports: https://github.com/JonPayneEA/reach.forcing/issues
 RoxygenNote: 7.3.3

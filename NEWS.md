@@ -1,3 +1,15 @@
+# reach.forcing 0.3.0
+
+- The rain comparison comes here from `reach.hydro`, with its settings template, starter script
+  and plot notes: `compare_rain()`, `read_rain_settings()`, `write_calibration_inputs()` and
+  `read_calibration_inputs()`. With it come `balance_diagnosis()`, `fc_range()` and
+  `rating_follow_up()`. Results are unchanged. The hand-off and the report now name
+  `reach.forcing` and its version as their maker.
+- `read_rating_handoff()`, `record_summary()`, `rain_setting_names()` and `fu_curve()` are new
+  names for steps that were internal to `reach.hydro`, which now calls them from here.
+- With `gauge_source: hydrology_api`, `compare_rain()` fetches the gauges through `reach.io`,
+  which is optional. With your own files it needs no download.
+
 # reach.forcing 0.2.0
 
 - The parts of the rain comparison that stand alone come here from `reach.hydro`, unchanged:
