@@ -195,3 +195,20 @@ print.pdm_water_balance <- function(x, ...) {
     cat("Nothing implausible found\n")
   invisible(x)
 }
+
+#' Fu's curve: the share of rain lost to evaporation
+#'
+#' The long-term loss as a share of the rain, for a catchment's aridity (Fu, 1981). It lies under
+#' the two Budyko limits: no more is lost than the rain that fell, or than the evaporation could
+#' take.
+#'
+#' @param aridity Potential evaporation over rain.
+#' @param w The catchment parameter, above 1: 2.6 is typical, and a higher value loses more.
+#' @return The loss over the rain, between 0 and the lower of 1 and `aridity`.
+#' @references Fu, B.P. (1981) On the calculation of the evaporation from land surface. Scientia
+#'   Atmospherica Sinica, 5(1), 23-31.
+#' @examples
+#' fu_curve(c(0.5, 1, 2))
+#' @seealso [water_balance()], [balance_diagnosis()]
+#' @export
+fu_curve <- function(aridity, w = 2.6) 1 + aridity - (1 + aridity^w)^(1 / w)

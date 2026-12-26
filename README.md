@@ -12,7 +12,8 @@ packages that fetch and check data and the models that use it:
 | **`reach.forcing`** | Weighting, catchment rain, source comparisons, event uncertainty, ensembles, exports |
 | `reach.hydro`, pdmS7 | The models |
 
-reach.forcing fetches nothing itself: every download goes through `reach.io`.
+reach.forcing fetches nothing itself: every download goes through `reach.io`, which is optional
+unless `compare_rain()` is asked to find its own gauges.
 
 ## What it does now
 
@@ -38,6 +39,10 @@ reach.forcing fetches nothing itself: every download goes through `reach.io`.
 | `clock_check()` | Whether a rain series' clock is out, in summer time or all year |
 | `radar_by_season()`, `radar_season_factors()`, `test_season_factors()` | Radar against gauges through the year, monthly factors to correct it, and whether they hold in years left out |
 | `pet_check()`, `oudin_pet()` | Evaporation against Oudin's estimate from air temperature |
+| `compare_rain()` | Builds a catchment's rain several ways, checks each against the river's flow, ranks them and hands the best to calibration, with a report |
+| `read_rain_settings()` | Reads and checks `rain.yml`, the comparison's settings |
+| `balance_diagnosis()`, `fc_range()` | Where the water balance fails: whether the rain, the flow or the area is the likelier cause, and the range the rainfall factor may take |
+| `rating_follow_up()` | Whether what was found calls for work on the rating |
 | `event_uncertainty()` | Each event's rain uncertainty without a model (source spread, ensemble range, runoff ratio and its range, season and wetness envelope, timing) and its use in calibration: full weight, a lower weight, exclusion or review |
 
 ```r
@@ -50,7 +55,7 @@ operational_rain(rain, weights = c(A = 0.6, B = 0.4), h19 = c(2, 2, 2, 5),
 
 ## What comes next
 
-`compare_rain()` and its report move here from `reach.hydro`. After that: catchment totals by source, the challenger
+Catchment totals by source, the challenger
 weightings, the rain error model and ensembles, and the export bundle for pdmS7. The design is
 in the plan, [Rainfall inputs and uncertainty: an end-to-end plan](docs/plan/).
 

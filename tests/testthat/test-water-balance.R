@@ -90,3 +90,11 @@ test_that("calendar years are named by themselves", {
   expect_equal(water_balance(d$forcing, d$flow, 20)$years$period,
                c("2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24"))
 })
+
+test_that("Fu's curve lies under both limits, and matches its form at an aridity of 1", {
+  expect_equal(fu_curve(0), 0)
+  expect_lt(fu_curve(5), 1)
+  expect_lt(fu_curve(0.5), 0.5)
+  # With w = 2 and aridity 1: 1 + 1 - sqrt(1 + 1).
+  expect_equal(fu_curve(1, w = 2), 2 - sqrt(2))
+})
