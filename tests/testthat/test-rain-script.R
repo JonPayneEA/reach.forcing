@@ -20,11 +20,10 @@ test_that("the rain comparison parses, stops until the area is set, and names it
   expect_identical(defaults$area_km2, NA_real_)
   expect_true(any(grepl("Fill in area_km2 in the settings file", code, fixed = TRUE)))
   # Every HOW TO READ note, in inst/notes/rain_comparison_plots.R, names a plot the comparison
-  # draws, and every plot it draws has a note: 11, four for where the balance fails
-  # (balance_years, flood_ratio_vs_rain, record_curves and candidate_band), the largest
-  # events' windows (flood_windows), and drop_one_gauge.png, what each gauge adds.
+  # draws, and every plot it draws has a note: 11, two for where the balance fails
+  # (balance_years and flood_ratio_vs_rain), the largest events' windows (flood_windows), and drop_one_gauge.png, what each gauge adds.
   notes <- names(read_plot_notes(rain_notes_file()))
-  expect_length(notes, 17)
+  expect_length(notes, 15)
   written <- code[!grepl("^\\s*#", code)]
   for (name in notes) {
     expect_true(any(grepl(sprintf('"%s"', name), written, fixed = TRUE)), info = name)

@@ -42,7 +42,6 @@ unless `compare_rain()` is asked to find its own gauges.
 | `compare_rain()` | Builds a catchment's rain several ways, checks each against the river's flow, ranks them and hands the best to calibration, with a report |
 | `read_rain_settings()` | Reads and checks `rain.yml`, the comparison's settings |
 | `balance_diagnosis()`, `fc_range()` | Where the water balance fails: whether the rain, the flow or the area is the likelier cause, and the range the rainfall factor may take |
-| `rating_follow_up()` | Whether what was found calls for work on the rating |
 | `event_uncertainty()` | Each event's rain uncertainty without a model (source spread, ensemble range, runoff ratio and its range, season and wetness envelope, timing) and its use in calibration: full weight, a lower weight, exclusion or review |
 
 ```r

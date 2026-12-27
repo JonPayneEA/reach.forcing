@@ -1,3 +1,10 @@
+# reach.forcing 0.4.0
+
+- `rating_follow_up()`, `read_rating_handoff()` and `record_summary()` are in `reach.utils` now,
+  because the rating review in `reach.rate` needs them too and neither package calls the other.
+  Results are unchanged. Scripts that call them load `reach.utils`, or `flode`.
+- The notes on reading the rating review's two plots go to `reach.rate` with the review.
+
 # reach.forcing 0.3.0
 
 - The rain comparison comes here from `reach.hydro`, with its settings template, starter script
