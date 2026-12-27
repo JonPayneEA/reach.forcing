@@ -1,3 +1,12 @@
+# reach.forcing 0.6.0
+
+- **`areal_rainfall()` and `operational_rain()` take `factors`**, which multiply each gauge's rain
+  before it is averaged. `reach.basin::saar_adjusted_weights()` gives weights that carry them,
+  and they are applied without being asked for. Weights with no factors give the same rain as
+  before.
+- `compare_rain()` refuses weights that carry factors, because it does not apply them. Its
+  `multiquadric_lta` average corrects to the long-term average instead.
+
 # reach.forcing 0.5.1
 
 - **The averaging grid is centred on the catchment.** It started on the boundary's western and

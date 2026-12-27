@@ -312,6 +312,10 @@ read_rain_settings <- function(x) {
   named <- ck$named
   date <- ck$date
   positive <- ck$positive
+  if (length(attr(ck$s$thiessen_weights, "factors"))) {
+    fail("thiessen_weights carries SAAR factors, which the rain comparison does not apply. Give ",
+         "the plain weights; for a correction to the long-term average, set lta_rain_file.")
+  }
   named("thiessen_weights", "number", "{\"254336TP\": 0.264, \"SS92F014\": 0.737}")
   several("rain_methods")
   one("drop_one_gauge", "flag", advice = "true or false")

@@ -204,3 +204,10 @@ test_that("the short rain.yml holds only known settings, with the defaults of th
   expect_lt(length(short), length(full) / 2)
   for (k in setdiff(names(short), "gauge_ids")) expect_identical(short[[k]], full[[k]], info = k)
 })
+
+# Guards: a SAAR correction dropped without a word
+test_that("weights that carry factors are refused", {
+  s <- .rain_defaults()
+  s$thiessen_weights <- structure(c(A = 1), factors = c(A = 1.2))
+  expect_error(.check_rain_settings(s, NULL, NULL, NULL), "carries SAAR factors")
+})

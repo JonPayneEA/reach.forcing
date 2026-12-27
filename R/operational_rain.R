@@ -34,6 +34,9 @@
 #' one of the things the comparison with logged operational inputs (data build step 5.6)
 #' confirms.
 #'
+#' Operational weights with a SAAR correction already in them are used as they are, with no
+#' factors.
+#'
 #' @param gauge_rain Numeric matrix of gauge depths, mm per step: one row per step, one column
 #'   per gauge, with column names matching `names(weights)`. `NA` marks a gauge that did not
 #'   report.
@@ -46,6 +49,10 @@
 #' @param threshold Temperature below which the catchment takes H19 alone, degrees C.
 #' @param cold_fallback What a cold step does with no H19: `"gauges"` uses the warm rule,
 #'   `"missing"` leaves it missing.
+#' @param factors Numeric vector named by gauge: what each gauge's rain is multiplied by before
+#'   it is averaged; H19 is not. By default those the weights carry, if any, as
+#'   `reach.basin::saar_adjusted_weights()` gives; otherwise none. Every gauge with a weight
+#'   needs one.
 #' @return A data frame with one row per step: `rain_mm`; `source`, one of `"blend"` (at least
 #'   one gauge reported), `"h19_fallback"` (no gauge, H19 alone), `"h19_cold"` (below the
 #'   threshold), `"cold_gauges"` (below the threshold with no H19, falling back to the gauges)
@@ -58,7 +65,8 @@
 #' @export
 operational_rain <- function(gauge_rain, weights, h19 = NULL, temperature = NULL,
                              h19_weight = 0.01, threshold = 4,
-                             cold_fallback = c("gauges", "missing")) {
+                             cold_fallback = c("gauges", "missing"),
+                             factors = attr(weights, "factors")) {
   cold_fallback <- match.arg(cold_fallback)
   .check(is.matrix(gauge_rain) && is.numeric(gauge_rain) && !is.null(colnames(gauge_rain)),
          "gauge_rain must be a numeric matrix with one named column per gauge")
@@ -79,7 +87,7 @@ operational_rain <- function(gauge_rain, weights, h19 = NULL, temperature = NULL
   .check(all(h19 >= 0, na.rm = TRUE) && all(gauge_rain >= 0, na.rm = TRUE),
          "rain depths must be nonnegative")
 
-  g <- gauge_rain[, names(weights), drop = FALSE]
+  g <- .apply_gauge_factors(gauge_rain[, names(weights), drop = FALSE], factors, weights)
   present <- is.finite(g)
   w <- matrix(weights, nrow = n, ncol = length(weights), byrow = TRUE)
   w[!present] <- 0

@@ -4,7 +4,12 @@
 \alias{areal_rainfall}
 \title{Catchment average rain from gauge weights}
 \usage{
-areal_rainfall(gauge_rain, weights = NULL, na.rm = TRUE)
+areal_rainfall(
+  gauge_rain,
+  weights = NULL,
+  na.rm = TRUE,
+  factors = attr(weights, "factors")
+)
 }
 \arguments{
 \item{gauge_rain}{The gauges' rain: a data frame, data.table or matrix with one named column
@@ -14,6 +19,11 @@ per gauge and one row per step. Columns with no weight, such as the time, are ig
 to 1. By default every column counts equally.}
 
 \item{na.rm}{If \code{FALSE}, a step where any weighted gauge is missing is missing.}
+
+\item{factors}{Numeric vector named by gauge: what each gauge's rain is multiplied by before
+it is averaged. By default those the weights carry, if any, as
+\code{reach.basin::saar_adjusted_weights()} gives; otherwise none. Every gauge with a weight
+needs one.}
 }
 \value{
 A numeric vector of catchment rain, one value per step, in the units of \code{gauge_rain}.
@@ -31,4 +41,6 @@ fallback and the temperature threshold of the operational system.
 \examples{
 rain <- data.frame(A = c(1, NA, NA), B = c(3, 2, NA))
 areal_rainfall(rain, c(A = 0.25, B = 0.75))   # 2.5, 2, NA
+# A's area is a fifth wetter than A: 0.25 x 1.2 + 0.75 x 3 = 2.55, then B alone.
+areal_rainfall(rain, c(A = 0.25, B = 0.75), factors = c(A = 1.2, B = 1))
 }

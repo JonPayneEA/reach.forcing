@@ -11,7 +11,8 @@ operational_rain(
   temperature = NULL,
   h19_weight = 0.01,
   threshold = 4,
-  cold_fallback = c("gauges", "missing")
+  cold_fallback = c("gauges", "missing"),
+  factors = attr(weights, "factors")
 )
 }
 \arguments{
@@ -33,6 +34,11 @@ where missing (the step is then treated as warm).}
 
 \item{cold_fallback}{What a cold step does with no H19: \code{"gauges"} uses the warm rule,
 \code{"missing"} leaves it missing.}
+
+\item{factors}{Numeric vector named by gauge: what each gauge's rain is multiplied by before
+it is averaged; H19 is not. By default those the weights carry, if any, as
+\code{reach.basin::saar_adjusted_weights()} gives; otherwise none. Every gauge with a weight
+needs one.}
 }
 \value{
 A data frame with one row per step: \code{rain_mm}; \code{source}, one of \code{"blend"} (at least
@@ -62,6 +68,9 @@ The weights are used as given: they need not sum to one, since the scaling divid
 weight present. Whether the operational system includes H19's weight in that division is
 one of the things the comparison with logged operational inputs (data build step 5.6)
 confirms.
+
+Operational weights with a SAAR correction already in them are used as they are, with no
+factors.
 }
 \examples{
 rain <- cbind(A = c(1, 2, NA, NA), B = c(3, NA, 2, NA))
