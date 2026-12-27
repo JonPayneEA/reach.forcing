@@ -43,7 +43,9 @@
 #' @param observed Observed flow, m3/s, aligned with `forcing`.
 #' @param area_km2 Catchment area.
 #' @param water_year_start Month the water year starts: 10 (October) in the UK; 1 for calendar
-#'   years. A water year is named by both its years, such as `2023/24`; a calendar year by
+#'   years. A water year starts at 09:00 GMT, a calendar year at midnight, and daily values
+#'   go by their date. If the record opens in the nine hours before its first water year, those
+#'   hours count in `record` but not in `years`. A water year is named by both its years, such as `2023/24`; a calendar year by
 #'   itself.
 #' @param min_complete Least share of a year's flow that must be present to judge the year.
 #' @param tolerance How far a year's runoff ratio may stand from the median of the years, as a
@@ -84,12 +86,12 @@ water_balance <- function(forcing, observed, area_km2, water_year_start = 10,
   dt <- as.numeric(stats::median(diff(time)), units = "hours")
   to_mm <- dt * 3.6 / area_km2
   ok <- is.finite(observed) & is.finite(forcing$rain) & is.finite(forcing$pet)
-  year <- reach.utils::water_year(time, water_year_start)
+  year <- reach.utils::record_water_year(time, water_year_start)
   # A year is complete when its present steps cover a whole year, so a part year at either end
   # of the record is reported but not judged against whole ones.
   full_year <- 8766 / dt
   years <- do.call(rbind, lapply(sort(unique(year)), function(y) {
-    k <- year == y
+    k <- year %in% y
     .balance_row(.year_name(y, water_year_start), forcing$rain[k], forcing$pet[k], observed[k],
                  ok[k], to_mm, full_year)
   }))

@@ -38,7 +38,8 @@
 #' @param quality The quality code at each step, as text.
 #' @param good The codes that mean the flow is good.
 #' @param missing The codes that mean the flow is missing.
-#' @param water_year_start The month the water years start in; 1 for calendar years.
+#' @param water_year_start The month the water years start in, at 09:00 GMT; 1 for calendar
+#'   years.
 #' @param peak_share,year_share,few The shares the verdict turns on, as above.
 #' @return A `pdm_flow_quality` list: `verdict`, `why`, `share` (the record's flagged share),
 #'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code),
@@ -85,10 +86,10 @@ flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing"
     row
   }))
   by_band$from_m3s[1] <- 0
-  water_year <- reach.utils::water_year(time, water_year_start)
+  water_year <- reach.utils::record_water_year(time, water_year_start)
   years <- sort(unique(water_year[counted]))
   by_year <- do.call(rbind, lapply(years, function(y) {
-    k <- counted & water_year == y
+    k <- counted & water_year %in% y
     data.frame(water_year = .year_name(y, water_year_start), steps = sum(k),
                flagged = sum(k & flagged),
                share = sum(k & flagged) / sum(k))

@@ -27,7 +27,8 @@ flow_quality(
 
 \item{missing}{The codes that mean the flow is missing.}
 
-\item{water_year_start}{The month the water years start in; 1 for calendar years.}
+\item{water_year_start}{The month the water years start in, at 09:00 GMT; 1 for calendar
+years.}
 
 \item{peak_share, year_share, few}{The shares the verdict turns on, as above.}
 }

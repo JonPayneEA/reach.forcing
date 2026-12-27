@@ -21,7 +21,10 @@ test_that("water_balance totals a sound record and flags nothing", {
   expect_s3_class(wb, "pdm_water_balance")
   expect_equal(wb$years$period,
                c("2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24"))
-  expect_equal(sum(wb$years$rain_mm), sum(d$forcing$rain), tolerance = 1e-9)
+  # The record opens at midnight on 1 October 2018, nine hours before its first water year.
+  early <- d$forcing$time < as.POSIXct("2018-10-01 09:00", tz = "UTC")
+  expect_equal(sum(wb$years$rain_mm), sum(d$forcing$rain[!early]), tolerance = 1e-9)
+  expect_equal(wb$record$rain_mm, sum(d$forcing$rain), tolerance = 1e-9)
   expect_equal(wb$record$flow_mm, sum(d$flow) * 3.6 / 20, tolerance = 1e-9)
   expect_equal(wb$record$runoff_ratio, wb$record$flow_mm / wb$record$rain_mm)
   expect_length(wb$flags, 0)
@@ -97,4 +100,29 @@ test_that("Fu's curve lies under both limits, and matches its form at an aridity
   expect_lt(fu_curve(0.5), 0.5)
   # With w = 2 and aridity 1: 1 + 1 - sqrt(1 + 1).
   expect_equal(fu_curve(1, w = 2), 2 - sqrt(2))
+})
+
+# Guards: water years split at midnight, and a few opening hours taken for a year
+test_that("water years start at 09:00 GMT, and daily values go by their date", {
+  # Two years of hourly steps from 09:00 on 1 October 2021, with 1 mm an hour in the nine hours
+  # before 09:00 on 1 October 2022 and none elsewhere: 9 mm, all in 2021/22.
+  time <- seq(as.POSIXct("2021-10-01 09:00", tz = "UTC"), by = 3600, length.out = 2 * 8760)
+  late <- time >= as.POSIXct("2022-10-01", tz = "UTC") &
+    time < as.POSIXct("2022-10-01 09:00", tz = "UTC")
+  forcing <- data.frame(time = time, rain = as.numeric(late), pet = 0.1)
+  years <- water_balance(forcing, rep(1, length(time)), area_km2 = 10)$years
+  expect_equal(years$period, c("2021/22", "2022/23"))
+  expect_equal(years$rain_mm, c(9, 0))
+
+  # The same record opened nine hours earlier still has two years.
+  time <- seq(as.POSIXct("2021-10-01", tz = "UTC"), by = 3600, length.out = 2 * 8760 + 9)
+  forcing <- data.frame(time = time, rain = 1, pet = 0.1)
+  out <- water_balance(forcing, rep(1, length(time)), area_km2 = 10)
+  expect_equal(out$years$steps, c(8760, 8760))
+  expect_equal(out$record$steps, 2 * 8760 + 9)
+
+  # Days stamped at midnight: 365 in each.
+  time <- seq(as.POSIXct("2021-10-01", tz = "UTC"), by = "day", length.out = 730)
+  forcing <- data.frame(time = time, rain = 1, pet = 0.1)
+  expect_equal(water_balance(forcing, rep(1, 730), area_km2 = 10)$years$steps, c(365, 365))
 })
