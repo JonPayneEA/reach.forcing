@@ -1,3 +1,11 @@
+# reach.forcing 0.7.0
+
+- **Water years start at 09:00 GMT on 1 October, as the hydrometric day does.** They started at
+  midnight. The yearly figures of `water_balance()` and `flow_quality()` change slightly for
+  sub-daily records. Daily values and calendar years do not change.
+- A record that starts between midnight and 09:00 on 1 October does not gain a row for the few
+  hours of the year before.
+
 # reach.forcing 0.6.0
 
 - **`areal_rainfall()` and `operational_rain()` take `factors`**, which multiply each gauge's rain

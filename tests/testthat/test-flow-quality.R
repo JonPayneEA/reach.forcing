@@ -24,12 +24,12 @@ test_that("flags at the peaks are found, by hand counts", {
 })
 
 test_that("flags in one water year are found; gaps are not counted", {
-  # 2000 hours from 20 August 2021, 08:00: 1000 hours in water year 2020/21, 1000 in
+  # 2000 hours from 20 August 2021, 17:00: 1000 hours in water year 2020/21, 1000 in
   # 2021/22.
-  t <- seq(as.POSIXct("2021-08-20 08:00", tz = "UTC"), by = "hour", length.out = 2000)
+  t <- seq(as.POSIXct("2021-08-20 17:00", tz = "UTC"), by = "hour", length.out = 2000)
   flow <- as.numeric(rep(c(1:500, 500:1), 2))
   quality <- rep("Good", 2000)
-  turn <- which(t >= as.POSIXct("2021-10-01", tz = "UTC"))[1]
+  turn <- which(t >= as.POSIXct("2021-10-01 09:00", tz = "UTC"))[1]
   expect_identical(turn, 1001L)
   # 300 of the second year's flows suspect, spread across its flows; 20 of its steps gaps.
   quality[seq(turn, by = 3, length.out = 300)] <- "Suspect"

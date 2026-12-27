@@ -26,7 +26,9 @@ water_balance(
 \item{area_km2}{Catchment area.}
 
 \item{water_year_start}{Month the water year starts: 10 (October) in the UK; 1 for calendar
-years. A water year is named by both its years, such as \code{2023/24}; a calendar year by
+years. A water year starts at 09:00 GMT, a calendar year at midnight, and daily values
+go by their date. If the record opens in the nine hours before its first water year, those
+hours count in \code{record} but not in \code{years}. A water year is named by both its years, such as \code{2023/24}; a calendar year by
 itself.}
 
 \item{min_complete}{Least share of a year's flow that must be present to judge the year.}
