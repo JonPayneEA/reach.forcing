@@ -68,6 +68,10 @@
                       area_km2),
               call. = FALSE)
     }
+    # Gauge files of your own may come with no positions, and then no weights can be worked out.
+    if (!identical(gauge_source, "files") || !anyNA(c(gauges$x, gauges$y))) {
+      .rain_check_weights_source(thiessen_weights, rain_methods)
+    }
   }
 
   .rain_step_result(environment())
@@ -354,6 +358,28 @@
   .rain_step_result(environment())
 }
 
+# The Thiessen weights from the gauges' positions and the boundary, as a plain named vector.
+# Without reach.basin there are none; .rain_check_weights_source() has stopped by then if any
+# average needs them.
+.rain_geometry_weights <- function(boundary, gauges, gauge_names) {
+  if (!requireNamespace("reach.basin", quietly = TRUE)) return(NULL)
+  positions <- data.frame(notation = gauge_names, easting = gauges$x, northing = gauges$y)
+  # A gauge with no weight is told of in the report, so its message is not needed here.
+  w <- suppressMessages(reach.basin::thiessen_weights(positions, boundary))
+  stats::setNames(as.numeric(w), names(w))
+}
+
+# Stops, before anything is downloaded, when the weights must come from the geometry and
+# reach.basin is not here to work them out.
+.rain_check_weights_source <- function(thiessen_weights, rain_methods, have_basin = requireNamespace(
+                                         "reach.basin", quietly = TRUE)) {
+  needed <- !length(thiessen_weights) &&
+    any(c("thiessen", "equal", "equal_all") %in% rain_methods)
+  .check(!needed || have_basin,
+         paste("Working out Thiessen weights needs the reach.basin package:",
+               "pak::pak(\"JonPayneEA/reach.basin\"). Or give your own in thiessen_weights."))
+}
+
 # Step 7 of the data stage: the catchment averages.
 .rain_data_averages <- function(ctx) {
   list2env(ctx, environment())
@@ -364,19 +390,19 @@
   weighted_average <- function(w) .rain_weighted_average(G, w)
 
   # The grid over the catchment, for the multiquadric average and the Thiessen weights from the
-  # geometry: each gauge's share of the cells inside the boundary that lie nearest to it.
+  # geometry, each gauge's exact share of the catchment nearest to it, from reach.basin.
   geometry_weights <- NULL
   if (!is.null(boundary) && have_positions) {
     # TRUE for the cells whose centres fall inside the boundary; for each cell inside, the
-    # nearest gauge; each gauge's weight is its share of the cells.
-    cells <- .rain_cell_grid(boundary, gauges, gauge_names, grid_spacing_m)
+    # nearest gauge, for the map.
+    cells <- .rain_cell_grid(boundary, gauges, grid_spacing_m)
     cells_x <- cells$cells_x
     cells_y <- cells$cells_y
     cell_grid <- cells$cell_grid
     mask <- cells$mask
     inside_cells <- cells$inside_cells
     nearest <- cells$nearest
-    geometry_weights <- cells$weights
+    geometry_weights <- .rain_geometry_weights(boundary, gauges, gauge_names)
   }
 
   # With no Thiessen weights given, those from the geometry stand in.

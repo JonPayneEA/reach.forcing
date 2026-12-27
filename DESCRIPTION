@@ -1,13 +1,13 @@
 Package: reach.forcing
 Title: Model Forcing from Checked Rain Gauge, Radar and Gridded Data
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: person("Jonathan", "Payne", email = "jonathan.payne@environment-agency.gov.uk",
     role = c("aut", "cre"))
 Description: Turns checked hydrometric and meteorological data into the forcing that
     rainfall-runoff models are driven by. Rebuilds catchment rainfall exactly as the
     operational forecasting system makes it (fixed Thiessen weights scaled up when gauges
-    fail, a radar fallback, and a switch to radar below a temperature threshold), computes
-    Thiessen weights from gauge locations and catchment boundaries, and measures each gauge
+    fail, a radar fallback, and a switch to radar below a temperature threshold), applies
+    gauge weights from reach.basin to give catchment rain, and measures each gauge
     against long-term references. Finds the rainfall-runoff events in a record and sets
     aside those it cannot support, and checks the water balance and the flow's quality flags. Part of the reach.* family: data arrive through reach.io,
     which also checks them; reach.forcing fetches nothing itself.
@@ -29,12 +29,13 @@ Suggests:
     arrow,
     nanoparquet,
     ncdf4,
+    reach.basin (>= 0.2.0),
     reach.io,
     sf,
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3
-Remotes: JonPayneEA/reach.utils, JonPayneEA/reach.io
+Remotes: JonPayneEA/reach.utils, JonPayneEA/reach.io, JonPayneEA/reach.basin
 URL: https://github.com/JonPayneEA/reach.forcing
 BugReports: https://github.com/JonPayneEA/reach.forcing/issues
 RoxygenNote: 7.3.3

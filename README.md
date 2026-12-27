@@ -20,7 +20,7 @@ unless `compare_rain()` is asked to find its own gauges.
 | Function | What it does |
 |---|---|
 | `operational_rain()` | Rebuilds catchment rain exactly as the operational system makes it: fixed Thiessen weights scaled up over the gauges that report, H19 at a standing weight of 0.01, and H19 alone below 4 °C |
-| `gauge_weights()` | Thiessen weights of gauges over a catchment boundary; with `reporting`, the polygons redrawn over a subset (the challenger to scaling up) |
+| `areal_rainfall()` | Catchment rain from gauges and their weights, a missing gauge's weight shared among the rest. The weights come from `reach.basin::thiessen_weights()` |
 | `longterm_ratios()` | A gauge's long-term rain against SAAR moved to its own years with HadUK-Grid: the climate factor *c*, method ratio *m* and bias index *b* |
 | `ratio_checks()` | A gauge month by month against HadUK-Grid, H19 or its neighbours: typical ratio with a bootstrap interval, spread, winter against summer, trend and change point |
 | `daily_agreement()` | Daily agreement with neighbours and H19: hit and false-alarm rates, dry-while-wet and wet-while-dry days by month, bias by band of daily total |

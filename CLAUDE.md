@@ -11,6 +11,9 @@ uncertainty, events, the water balance, ensembles and exports for pdmS7.
 - Fetching belongs to `reach.io`. reach.forcing never calls an API or reads a remote store
   itself: `compare_rain()` asks `reach.io` for gauges, and only when its settings say so.
   `reach.io` stays in Suggests, and only `R/rain_stage_data.R` calls it.
+- `reach.basin` sets gauge weights; reach.forcing applies them. The core functions take a named
+  numeric vector, which `reach.basin`'s weights are. `reach.basin` stays in Suggests, and only
+  `R/rain_stage_data.R` calls it.
 - Quality control belongs to `reach.io`. reach.forcing reads QC flags; it never sets them.
 - Models belong to `reach.hydro` and pdmS7.
 

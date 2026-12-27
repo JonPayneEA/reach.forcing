@@ -42,7 +42,7 @@ reach.forcing fetches nothing and sets no QC flags. It reads checked series and 
 
 | Step | Functions | Status |
 |---|---|---|
-| 1 | `operational_rain()`, `gauge_weights()`, `longterm_ratios()` | Done |
+| 1 | `operational_rain()`, `areal_rainfall()`, `longterm_ratios()`; weights come from `reach.basin` | Done |
 | 2 | Source comparisons: `ratio_checks()`, `daily_agreement()`, `timing_offset()`, `temperature_bands()`; catchment totals by source still to come | Mostly done |
 | 3 | Event uncertainty: `event_uncertainty()`; pdmS7's event objective still needs a weight per event to use it | Done here |
 | 4 | Challenger weightings: SAAR-scaled, cross-validated, redrawn on failure; `compare_weightings()` | |

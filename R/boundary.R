@@ -125,3 +125,17 @@ distance_to_boundary <- function(x, y, boundary) {
   d[.point_in_polygon(x, y, px, py)] <- 0
   d
 }
+
+# Ray casting: TRUE where a point lies inside the polygon.
+.point_in_polygon <- function(x, y, px, py) {
+  n <- length(px)
+  inside <- logical(length(x))
+  j <- n
+  for (i in seq_len(n)) {
+    crosses <- ((py[i] > y) != (py[j] > y)) &
+      (x < (px[j] - px[i]) * (y - py[i]) / (py[j] - py[i]) + px[i])
+    inside <- xor(inside, crosses)
+    j <- i
+  }
+  inside
+}

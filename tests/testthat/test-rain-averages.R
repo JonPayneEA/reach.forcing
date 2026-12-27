@@ -19,18 +19,36 @@ test_that("the weighted average, renormalised over the gauges reporting", {
   expect_equal(.rain_weighted_average(G, c(a = 0.25, b = 0.75)), c(3.5, 2, 4, NA))
 })
 
-# Guards: the cells inside the boundary and each gauge's share of those nearest to it
-test_that("the cell grid and the Thiessen weights from the geometry", {
+# Guards: the cells inside the boundary and the gauge nearest each
+test_that("the cell grid", {
   square <- data.frame(x = c(0, 4000, 4000, 0), y = c(0, 0, 4000, 4000))
   # The cells inside have centres at 0, 1000, 2000 and 3000 each way. Gauges at x = 500 and
   # 2500: the columns at 0 and 1000 lie 500 m from the first, those at 2000 and 3000 500 m
-  # from the second, so each takes half.
+  # from the second: half the 16 cells each.
   gauges <- data.frame(x = c(500, 2500), y = c(1500, 1500))
-  g <- .rain_cell_grid(square, gauges, c("west", "east"), spacing = 1000)
+  g <- .rain_cell_grid(square, gauges, spacing = 1000)
   expect_equal(g$cells_x, seq(-1000, 5000, by = 1000))
-  expect_equal(unname(g$weights), c(0.5, 0.5))
-  expect_identical(names(g$weights), c("west", "east"))
+  expect_equal(tabulate(g$nearest), c(8L, 8L))
   expect_identical(sum(g$mask), length(g$nearest))
+})
+
+# Guards: the weights compare_rain() works out are the exact shares, in the gauges' order
+test_that("the Thiessen weights from the geometry", {
+  skip_if_not_installed("reach.basin", "0.2.0")
+  square <- data.frame(x = c(0, 4000, 4000, 0), y = c(0, 0, 4000, 4000))
+  # Halfway at x = 1500 and the third gauge never the nearest.
+  gauges <- data.frame(x = c(500, 2500, 20000), y = 1500)
+  expect_equal(.rain_geometry_weights(square, gauges, c("west", "east", "far")),
+               c(west = 0.375, east = 0.625, far = 0))
+})
+
+# Guards: a run that cannot work out its weights stops at the start, not after the downloads
+test_that("reach.basin is asked for only when the weights must come from it", {
+  expect_error(.rain_check_weights_source(NULL, "thiessen", have_basin = FALSE),
+               "needs the reach.basin package")
+  expect_no_error(.rain_check_weights_source(NULL, "thiessen", have_basin = TRUE))
+  expect_no_error(.rain_check_weights_source(c(a = 1), "thiessen", have_basin = FALSE))
+  expect_no_error(.rain_check_weights_source(NULL, "kriging", have_basin = FALSE))
 })
 
 # Guards: thiessen, equal and equal_all, built when they should be, skipped with their reasons
