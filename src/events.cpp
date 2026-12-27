@@ -56,7 +56,7 @@ doubles dmca_rho(doubles rain, doubles flow, int h_max) {
 
 [[cpp11::register]]
 cpp11::list find_events_engine(doubles rain, doubles flow, double dt, double rain_min,
-                               int h_max) {
+                               int h_max, bool join_rain) {
   std::vector<char> msg(512, '\0');
   const int64_t n = rain.size();
   const int64_t capacity = n / 2 + 1;
@@ -64,8 +64,8 @@ cpp11::list find_events_engine(doubles rain, doubles flow, double dt, double rai
   int32_t steps = 0;
   int64_t count = 0;
   cpp11::writable::doubles rho(h_max);
-  int32_t code = rf_find_events(REAL(rain), REAL(flow), n, dt, rain_min, h_max, &steps,
-                                 REAL(rho), capacity, &count, events.data(), msg.data(),
+  int32_t code = rf_find_events(REAL(rain), REAL(flow), n, dt, rain_min, h_max,
+                                 join_rain ? 1 : 0, &steps, REAL(rho), capacity, &count, events.data(), msg.data(),
                                  static_cast<int64_t>(msg.size()));
   stop_on(code, msg);
   // Column-major n_events x 4 matrix of 1-based positions.
