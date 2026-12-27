@@ -1,3 +1,17 @@
+# reach.forcing 0.5.0
+
+- **`reach.basin` works out gauge weights, and this package applies them.** `gauge_weights()` is
+  gone: use `reach.basin::thiessen_weights()`, which gives exact shares. For the weights over a
+  subset of gauges (`reporting`), pass it only those gauges.
+- **`areal_rainfall()` comes here from `reach.hydro`.** A step where no gauge reports is now
+  missing. It used to be 0 mm, so a gap looked like dry weather.
+- **`compare_rain()` takes its Thiessen weights from `reach.basin`** when you give none, so it
+  needs that package then. They were each gauge's share of the cells of the averaging grid. They
+  are now exact, so the `thiessen` average changes a little. On the practice catchment, a small
+  one, the largest change to a weight was 0.04 and the total rain fell by 0.1%. The old grid
+  started on the boundary's western and southern edges, so it leaned towards gauges on those
+  sides. A gauge that had no cell can gain a small weight, which brings it into `equal`.
+
 # reach.forcing 0.4.0
 
 - `rating_follow_up()`, `read_rating_handoff()` and `record_summary()` are in `reach.utils` now,

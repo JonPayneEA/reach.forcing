@@ -1,9 +1,8 @@
 # ============================================================ #
 # Tool:         rain_averages
 # Description:  The rain comparison's catchment averages, as functions: the weighted average
-#               renormalised over the gauges reporting, the cell grid over the catchment and
-#               the Thiessen weights from its geometry, the weight sets asked for, and the
-#               long-term average at each cell. Moved from inst/scripts/compare_rain.R
+#               renormalised over the gauges reporting, the cell grid over the catchment, the
+#               weight sets asked for, and the long-term average at each cell. Moved from inst/scripts/compare_rain.R
 #               unchanged in what they compute (dev/compare-rain-refactor-plan.md)
 # Flode Module: reach.forcing
 # Author:       reach.forcing contributors
@@ -31,9 +30,9 @@
 }
 
 # The grid over the catchment, `spacing` metres, a cell beyond the boundary's extent each way:
-# the cells' centres, the mask of those inside the boundary, and the Thiessen weights from the
-# geometry, each gauge's share of the inside cells nearest to it.
-.rain_cell_grid <- function(boundary, gauges, gauge_names, spacing) {
+# the cells' centres, the mask of those inside the boundary, and the gauge nearest each inside
+# cell, for the report's map.
+.rain_cell_grid <- function(boundary, gauges, spacing) {
   cells_x <- seq(min(boundary$x) - spacing, max(boundary$x) + spacing, by = spacing)
   cells_y <- seq(min(boundary$y) - spacing, max(boundary$y) + spacing, by = spacing)
   mask <- catchment_mask(cells_x, cells_y, boundary)
@@ -41,10 +40,8 @@
   cx <- cells_x[inside_cells[, 1]]
   cy <- cells_y[inside_cells[, 2]]
   nearest <- apply(outer(cx, gauges$x, `-`)^2 + outer(cy, gauges$y, `-`)^2, 1, which.min)
-  weights <- stats::setNames(tabulate(nearest, length(gauge_names)) / length(nearest),
-                             gauge_names)
   list(cells_x = cells_x, cells_y = cells_y, cell_grid = list(x = cells_x, y = cells_y),
-       mask = mask, inside_cells = inside_cells, nearest = nearest, weights = weights)
+       mask = mask, inside_cells = inside_cells, nearest = nearest)
 }
 
 # The weighted averages' weight sets: thiessen (the weights given, or those from the geometry
