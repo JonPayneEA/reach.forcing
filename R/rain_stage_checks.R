@@ -102,8 +102,9 @@
   compared_to <- format(max(grid$time) + 3600 * step_hours, "%Y-%m-%d %H:%M")
   years <- as.numeric(difftime(max(grid$time), min(grid$time), units = "days")) / 365.25
 
-  # One colour per series, the same in every plot.
-  colours <- grDevices::hcl.colors(max(3L, length(names_r)), "Dark 3")[seq_along(names_r)]
+  # One colour and line type per series, the same in every plot.
+  is_average <- !names_r %in% gauge_names
+  style <- .series_style(names_r, is_average)
 
   # Draws a plot into a PNG in the output folder.
   # With report = FALSE, nothing is drawn.
@@ -112,26 +113,6 @@
     grDevices::png(.rain_out(output_folder, name), width = width, height = height, res = 150)
     on.exit(grDevices::dev.off())
     draw()
-  }
-
-  # Names lines at their right-hand ends, in the right margin, nudged apart so none overlap: a
-  # legend for many lines that does not cover them. y is each line's last value; gap the least
-  # distance between labels, as a share of the plot's height.
-  label_ends <- function(y, labels, cols, gap = 0.045, cex = 0.75) {
-    usr <- graphics::par("usr")
-    keep <- is.finite(y)
-    if (!any(keep)) return(invisible())
-    y <- y[keep]
-    labels <- labels[keep]
-    cols <- cols[keep]
-    o <- order(y)
-    step <- gap * (usr[4] - usr[3])
-    placed <- y[o]
-    for (i in seq_along(placed)[-1]) placed[i] <- max(placed[i], placed[i - 1] + step)
-    # Pulled back down if the stack has run off the top.
-    over <- placed[length(placed)] - usr[4]
-    if (over > 0) placed <- placed - over
-    graphics::text(usr[2], placed, labels[o], col = cols[o], pos = 4, cex = cex, xpd = NA)
   }
 
   # Steps where every series has a value: each comparison uses the same steps, so a series is
@@ -190,8 +171,8 @@
   # HOW TO READ gauge_map.png: inst/notes/rain_comparison_plots.R
   if (!is.null(boundary) && have_positions) {
     png_of("gauge_map.png", function() {
-      gauge_colours <- colours[match(gauge_names, names_r)]
-      gauge_colours[is.na(gauge_colours)] <- "grey40"
+      gauge_colours <- style$colour[match(gauge_names, names_r)]
+      gauge_colours[is.na(gauge_colours)] <- .colour("soft")
       # The rings 5 and 10 km out from the boundary, by buffering it (with sf, where installed).
       rings <- if (requireNamespace("sf", quietly = TRUE)) {
         ring <- sf::st_sfc(sf::st_polygon(list(as.matrix(rbind(boundary, boundary[1, ])))),
@@ -201,14 +182,14 @@
       # The catchment, the gauges in use and the rings, with a margin.
       reach_x <- c(boundary$x, gauges$x, if (length(rings)) rings[[2]][, "X"])
       reach_y <- c(boundary$y, gauges$y, if (length(rings)) rings[[2]][, "Y"])
-      graphics::par(mar = c(4, 4.5, 2, 1))
-      graphics::plot(range(reach_x) + c(-1000, 1000),
-                     range(reach_y) + c(-1000, 1000),
-                     type = "n",
-                     asp = 1,
-                     xlab = "Easting (m)",
-                     ylab = "Northing (m)",
-                     main = "The catchment, and the part of it nearest each gauge")
+      .map_par()
+      reach.viz::flood_plot(range(reach_x) + c(-1000, 1000),
+                            range(reach_y) + c(-1000, 1000),
+                            type = "n",
+                            grid = "none",
+                            asp = 1,
+                            xlab = "Easting (m)",
+                            ylab = "Northing (m)")
       # Each cell inside the catchment shaded by its nearest gauge.
       zone <- matrix(NA_real_, length(cells_x), length(cells_y))
       zone[inside_cells] <- nearest
@@ -218,13 +199,13 @@
                       col = grDevices::adjustcolor(gauge_colours, alpha.f = 0.35),
                       breaks = seq(0.5, length(gauge_names) + 0.5),
                       add = TRUE)
-      for (xy in rings) graphics::lines(xy[, "X"], xy[, "Y"], col = "grey70", lty = 2)
-      graphics::polygon(boundary$x, boundary$y, border = "#B3261E", lwd = 2)
+      for (xy in rings) graphics::lines(xy[, "X"], xy[, "Y"], col = .colour("reference"), lty = 2)
+      graphics::polygon(boundary$x, boundary$y, border = .colour("ink"), lwd = 2)
       # Other gauges the search found, where there was a search.
       if (file.exists(nearby_file)) {
         others <- data.table::fread(nearby_file)
         others <- others[!as.character(others$wiski_id) %in% as.character(gauges$wiski_id)]
-        graphics::points(others$x, others$y, pch = 1, col = "grey55", cex = 1.1)
+        graphics::points(others$x, others$y, pch = 1, col = .colour("reference"), cex = 1.1)
       }
       # The gauges in use, each with the Thiessen weight the averages use.
       weight <- stats::setNames(rep(0, length(gauge_names)), gauge_names)
@@ -235,16 +216,14 @@
                      sprintf("%s (%.2f)", gauge_names, weight),
                      pos = 3,
                      cex = 0.8)
-      graphics::legend("bottomleft",
-                       bty = "n",
-                       cex = 0.8,
-                       c("Catchment", "Gauge in use (Thiessen weight)", "Other gauge found",
-                         if (length(rings)) "5 and 10 km from the boundary"),
-                       col = c("#B3261E", "grey30", "grey55", if (length(rings)) "grey70"),
-                       pch = c(NA, 21, 1, if (length(rings)) NA),
-                       pt.bg = c(NA, "grey80", NA, if (length(rings)) NA),
-                       lty = c(1, NA, NA, if (length(rings)) 2),
-                       lwd = c(2, NA, NA, if (length(rings)) 1))
+      reach.viz::flood_key(c("Catchment", "Gauge in use (Thiessen weight)", "Other gauge found",
+                             if (length(rings)) "5 and 10 km from the boundary"),
+                           col = .colour(c("ink", "ink", "reference",
+                                           if (length(rings)) "reference")),
+                           pch = c(NA, 21, 1, if (length(rings)) NA),
+                           pt.bg = .colour(rep("pale", 3 + (length(rings) > 0))),
+                           lty = c(1, NA, NA, if (length(rings)) 2),
+                           main = "The catchment, and the part of it nearest each gauge")
     }, width = 1400, height = 1400)
   }
 
@@ -258,20 +237,16 @@
                       rain_variogram$nugget +
                         rain_variogram$partial_sill * (1 - exp(-h / rain_variogram$range)),
                       0)
-      graphics::par(mar = c(4.5, 4.5, 2, 1))
-      graphics::plot(e$distance / 1000,
-                     e$semivariance,
-                     pch = 19,
-                     col = "#1B6F80",
-                     xlim = c(0, max(h) / 1000),
-                     ylim = c(0, max(c(e$semivariance, model)) * 1.1),
-                     xlab = "Distance between the gauges (km)",
-                     ylab = "Semivariance of relative rain",
-                     main = sprintf("Variogram: nugget %.2f, sill %.2f, range %.1f km",
-                                    rain_variogram$nugget,
-                                    rain_variogram$nugget + rain_variogram$partial_sill,
-                                    rain_variogram$range / 1000))
-      graphics::lines(h / 1000, model, lwd = 2, col = "#B3261E")
+      reach.viz::flood_par()
+      reach.viz::flood_plot(e$distance / 1000,
+                            e$semivariance,
+                            pch = 19,
+                            col = .colour("observed"),
+                            xlim = c(0, max(h) / 1000),
+                            ylim = c(0, max(c(e$semivariance, model)) * 1.1),
+                            xlab = "Distance between the gauges (km)",
+                            ylab = "Semivariance of relative rain")
+      graphics::lines(h / 1000, model, lwd = 2, col = .colour("simulated"))
       # Only the two pairs farthest from the line are named: with many pairs the names collide.
       fitted_at <- rain_variogram$nugget +
         rain_variogram$partial_sill * (1 - exp(-e$distance / rain_variogram$range))
@@ -282,7 +257,15 @@
                      pos = 3,
                      cex = 0.7)
       # Where the pairs end: beyond it the line is the model's, not the data's.
-      graphics::abline(v = c(min(e$distance), max(e$distance)) / 1000, lty = 3, col = "grey60")
+      graphics::abline(v = c(min(e$distance), max(e$distance)) / 1000, lty = 3,
+                       col = .colour("reference"))
+      reach.viz::flood_key(c("Pair of gauges", "Exponential model", "Closest and farthest pair"),
+                           col = .colour(c("observed", "simulated", "reference")),
+                           pch = c(19, NA, NA), lty = c(NA, 1, 3),
+                           main = sprintf("Variogram: nugget %.2f, sill %.2f, range %.1f km",
+                                          rain_variogram$nugget,
+                                          rain_variogram$nugget + rain_variogram$partial_sill,
+                                          rain_variogram$range / 1000))
     })
   }
   # Whether the fit rests on the data or runs past it: a range beyond the farthest pair, or a
@@ -307,30 +290,30 @@
     n <- length(names_r)
     y <- rev(seq_len(n))
     xr <- range(c(-5, 5, year_departure), na.rm = TRUE)
-    graphics::par(mar = c(4.5, 10, 2, 1))
-    graphics::plot(xr, c(0.5, n + 0.5), type = "n", yaxt = "n", ylab = "",
-                   xlab = sprintf("Rain against the median of the series that %s, %%", year_word),
-                   main = sprintf("Each series' rain by %s, against the others", year_word))
-    graphics::abline(v = 0, col = "grey60")
-    graphics::abline(v = c(-10, -5, 5, 10), col = "grey90", lty = 3)
+    reach.viz::flood_par(mar = c(3.8, 10, 3.6, 1))
+    reach.viz::flood_plot(xr, c(0.5, n + 0.5), type = "n", yaxt = "n", ylab = "", grid = "x",
+                          xlab = sprintf("Rain against the median of the series that %s (%%)",
+                                         year_word))
+    graphics::abline(v = 0, col = .colour("reference"))
     swung <- year_swing > 5
     graphics::mtext(names_r, side = 2, at = y, las = 1, line = 0.5, cex = 0.8,
-                    col = ifelse(swung, "#B3261E", "black"))
+                    col = ifelse(swung, .flagged(), .colour("ink")))
     for (i in seq_len(n)) {
       d <- year_departure[, i]
       if (!any(is.finite(d))) next
       graphics::segments(min(d, na.rm = TRUE), y[i], max(d, na.rm = TRUE), y[i],
-                         col = if (swung[i]) "#B3261E" else "grey70", lwd = 2)
+                         col = if (swung[i]) .flagged() else .colour("pale"), lwd = 2)
     }
     pchs <- c(19, 17, 15, 18, 1, 2, 0)
     for (p in seq_along(year_periods)) {
       graphics::points(year_departure[p, ], y, pch = pchs[(p - 1) %% length(pchs) + 1],
-                       col = if (year_complete[p]) "#1B6F80" else "grey60", cex = 1.1)
+                       col = .colour(if (year_complete[p]) "simulated" else "reference"),
+                       cex = 1.1)
     }
-    graphics::legend("bottomright", bty = "n", cex = 0.8,
-                     legend = paste0(year_periods, ifelse(year_complete, "", " (part year)")),
-                     pch = pchs[(seq_along(year_periods) - 1) %% length(pchs) + 1],
-                     col = ifelse(year_complete, "#1B6F80", "grey60"))
+    reach.viz::flood_key(paste0(year_periods, ifelse(year_complete, "", " (part year)")),
+                         pch = pchs[(seq_along(year_periods) - 1) %% length(pchs) + 1],
+                         col = .colour(ifelse(year_complete, "simulated", "reference")),
+                         main = sprintf("Each series' rain by %s, against the others", year_word))
   }, height = max(900, 60 * length(names_r) + 250))
 
   # HOW TO READ runoff_ratio_by_series.png: inst/notes/rain_comparison_plots.R
@@ -348,16 +331,19 @@
     mid <- stats::setNames(apply(rq, 1, stats::median), names(q_mm)[ok])
     lo <- apply(rq, 1, min)
     hi <- apply(rq, 1, max)
-    graphics::par(mar = c(5.5, 4.5, 2, 1))
-    graphics::plot(k, mid, type = "n", xaxt = "n", xlab = "",
-                   ylim = c(0, max(1.1, hi) * 1.05),
-                   ylab = "Runoff ratio (flow / rain)",
-                   main = "Runoff ratio season by season: the median series, and the range of all")
-    graphics::polygon(c(k, rev(k)), c(lo, rev(hi)),
-                      col = grDevices::adjustcolor("#1B6F80", 0.25), border = NA)
-    graphics::lines(k, mid, type = "b", pch = 19, col = "#1B6F80", lwd = 2)
-    graphics::abline(h = 1, col = "#B3261E")
-    graphics::axis(1, at = k, labels = names(mid), las = 2, cex.axis = 0.8)
+    reach.viz::flood_par(mar = c(5, 4.4, 3.6, 1))
+    reach.viz::flood_plot(k, mid, type = "n", xaxt = "n", xlab = "",
+                          ylim = c(0, max(1.1, hi) * 1.05),
+                          ylab = "Runoff ratio (flow / rain)")
+    graphics::polygon(c(k, rev(k)), c(lo, rev(hi)), col = .colour("band_outer"), border = NA)
+    graphics::lines(k, mid, type = "b", pch = 19, col = .colour("simulated"), lwd = 2)
+    graphics::abline(h = 1, lty = 2, col = .colour("threshold"))
+    graphics::axis(1, at = k, labels = names(mid), las = 2, cex.axis = 0.8,
+                   col = .colour("reference"))
+    reach.viz::flood_key(c("Median series", "Range of all the series", "Flow equals rain"),
+                         col = .colour(c("simulated", "band_outer", "threshold")),
+                         pch = c(19, 15, NA), pt.cex = c(1, 1.8, 1), lty = c(1, NA, 2),
+                         main = "Runoff ratio season by season")
   })
 
   .rain_step_result(environment())
@@ -382,16 +368,21 @@
     dep <- vapply(cumulative, function(d) 100 * (d$rain[k] - d$reference[k]), numeric(length(k)))
     if (is.null(dim(dep))) dep <- matrix(dep, nrow = 1)
     bent <- bend_pct > 2
-    graphics::par(mar = c(4, 4.5, 2, 11))
-    graphics::plot(range(grid$time[k]), range(c(-1, 1, dep), na.rm = TRUE), type = "n",
-                   xlab = "", ylab = "Departure from the median series, % of total",
-                   main = "Double-mass curves, as departures from the median series")
-    graphics::abline(h = 0, col = "grey50", lty = 2)
-    for (i in which(!bent)) graphics::lines(grid$time[k], dep[, i], col = "grey80", lwd = 1.5)
-    for (i in which(bent)) graphics::lines(grid$time[k], dep[, i], col = colours[i], lwd = 2.5)
+    reach.viz::flood_par(mar = c(2.6, 4.4, 3.4, 11))
+    reach.viz::flood_plot(range(grid$time[k]), range(c(-1, 1, dep), na.rm = TRUE), type = "n",
+                          xlab = "", ylab = "Departure from the median series (% of total)",
+                          main = "Double-mass curves, as departures from the median series",
+                          sub = "In colour: the series that bend by more than 2%")
+    graphics::abline(h = 0, col = .colour("reference"), lty = 2)
+    for (i in which(!bent)) {
+      graphics::lines(grid$time[k], dep[, i], col = .colour("pale"), lwd = 1.5)
+    }
+    for (i in which(bent)) {
+      graphics::lines(grid$time[k], dep[, i], col = style$colour[i], lty = style$lty[i], lwd = 2)
+    }
     if (any(bent)) {
-      label_ends(dep[nrow(dep), bent], sprintf("%s (%.1f%%)", names_r[bent], bend_pct[bent]),
-                 colours[bent])
+      .label_ends(dep[nrow(dep), bent], sprintf("%s (%.1f%%)", names_r[bent], bend_pct[bent]),
+                  style$colour[bent], style$lty[bent])
     }
   })
 
@@ -422,31 +413,34 @@
     peak <- apply(r_mat, 2, max, na.rm = TRUE)
     top <- utils::head(order(-peak), 3)
     rest <- setdiff(seq_along(names_r), top)
-    graphics::par(mfrow = c(1, 2), mar = c(4.5, 4.5, 2, 1))
-    graphics::matplot(lags_all, r_mat[, rest, drop = FALSE], type = "l", lty = 1, lwd = 1,
-                      col = "grey80", xlab = "Lag of the rise in flow behind the rain (hours)",
-                      ylab = "Correlation", ylim = range(r_mat, na.rm = TRUE),
-                      main = "Every lag")
-    graphics::matlines(lags_all, r_mat[, top, drop = FALSE], lty = 1, lwd = 2.5,
-                       col = colours[top])
-    graphics::abline(h = 0, v = 0, col = "grey70")
-    graphics::legend("topright", names_r[top], col = colours[top], lwd = 2.5, bty = "n",
-                     cex = 0.8)
+    # The series that do not lead go behind, in grey.
+    draw <- function(x, m) {
+      graphics::matlines(x, m[, rest, drop = FALSE], lty = 1, lwd = 1, col = .colour("pale"))
+      graphics::matlines(x, m[, top, drop = FALSE], lty = style$lty[top], lwd = 2.5,
+                         col = style$colour[top])
+    }
+    reach.viz::flood_par(mfrow = c(1, 2))
+    reach.viz::flood_plot(range(lags_all), range(r_mat, na.rm = TRUE), type = "n",
+                          xlab = "Lag of the rise in flow behind the rain (hours)",
+                          ylab = "Correlation")
+    graphics::abline(h = 0, v = 0, col = .colour("reference"))
+    draw(lags_all, r_mat)
+    reach.viz::flood_key(names_r[top], col = style$colour[top], lty = style$lty[top],
+                         main = "Every lag")
     # Near the peak: from the lag of the first rise to three times the best lag.
     best_lag <- stats::median(response$summary$lag_h, na.rm = TRUE)
     near <- lags_all >= 0 & lags_all <= max(3 * best_lag, 6)
     gap <- sweep(r_mat[near, , drop = FALSE], 1, apply(r_mat[near, , drop = FALSE], 1, max,
                                                        na.rm = TRUE))
-    graphics::par(mar = c(4.5, 4.5, 2, 10))
-    graphics::matplot(lags_all[near], gap[, rest, drop = FALSE], type = "l", lty = 1, lwd = 1,
-                      col = "grey80", xlab = "Lag (hours)",
-                      ylab = "Correlation less the highest at that lag",
-                      ylim = range(gap, na.rm = TRUE), main = "Near the peak")
-    graphics::matlines(lags_all[near], gap[, top, drop = FALSE], lty = 1, lwd = 2.5,
-                       col = colours[top])
-    graphics::abline(v = best_lag, lty = 2, col = "grey50")
-    label_ends(gap[nrow(gap), ], names_r, ifelse(seq_along(names_r) %in% top,
-                                                 colours, "grey50"), gap = 0.05, cex = 0.6)
+    reach.viz::flood_par(mar = c(3.8, 4.4, 3.4, 10))
+    reach.viz::flood_plot(range(lags_all[near]), range(gap, na.rm = TRUE), type = "n",
+                          xlab = "Lag (hours)", ylab = "Correlation less the highest at that lag",
+                          main = "Near the peak")
+    graphics::abline(v = best_lag, lty = 2, col = .colour("reference"))
+    draw(lags_all[near], gap)
+    leads <- seq_along(names_r) %in% top
+    .label_ends(gap[nrow(gap), ], names_r, ifelse(leads, style$colour, .colour("pale")),
+                ifelse(leads, style$lty, 1), cex = 0.65)
   }, width = 1800)
 
   .rain_step_result(environment())
@@ -542,20 +536,28 @@
 
   # HOW TO READ flood_runoff_ratios.png: inst/notes/rain_comparison_plots.R
   png_of("flood_runoff_ratios.png", function() {
-    graphics::par(mar = c(9, 4.5, 3.5, 1))
-    yr <- range(c(seen, 1.2), na.rm = TRUE)
+    reach.viz::flood_par(mar = c(8, 4.4, 3.6, 1))
+    yr <- range(c(seen, 1.2), na.rm = TRUE) * c(1, 2.2)
+    shades <- .colour(c("band_inner", "pale"))
+    reach.viz::flood_plot(c(0.5, length(names_r) + 0.5), yr, type = "n", log = "y", xaxt = "n",
+                          xlab = "", ylab = "Event runoff ratio (quick flow / rain, log scale)")
+    graphics::abline(h = 1, lty = 2, col = .colour("threshold"))
     graphics::boxplot(as.data.frame(seen),
-                      names = names_r,
-                      col = colours,
-                      log = "y",
-                      las = 2,
-                      cex.axis = 0.8,
-                      ylim = yr,
-                      ylab = "Event runoff ratio (quick flow / rain), log scale")
-    graphics::title(main = "Runoff ratios of the events each series was scored on", line = 2.3)
-    graphics::abline(h = 1, col = "#B3261E")
-    graphics::mtext(sprintf("%d\n%d missed", colSums(missed_all$scored), missed),
-                    side = 3, at = seq_along(names_r), line = 0.1, cex = 0.55)
+                      add = TRUE,
+                      axes = FALSE,
+                      col = ifelse(is_average, shades[1], shades[2]),
+                      border = .colour("ink"),
+                      lty = 1,
+                      boxwex = 0.5,
+                      outcex = 0.8)
+    graphics::axis(1, at = seq_along(names_r), labels = names_r, las = 2, lwd = 0)
+    graphics::text(seq_along(names_r), yr[2], sprintf("%d scored\n%d missed",
+                                                      colSums(missed_all$scored), missed),
+                   cex = 0.65, adj = c(0.5, 1), col = .colour("soft"))
+    reach.viz::flood_key(c("Catchment average", "Single gauge", "Quick flow equals rain"),
+                         col = c(shades, .colour("threshold")), pch = c(15, 15, NA),
+                         pt.cex = 1.8, lty = c(NA, NA, 2),
+                         main = "Runoff ratios of the events each series was scored on")
   })
 
   # The five largest events, by peak flow: each series' rain over each, for the cumulative plots
@@ -568,9 +570,18 @@
   # HOW TO READ largest_floods_cumulative.png: inst/notes/rain_comparison_plots.R
   if (length(top_floods)) {
     png_of("largest_floods_cumulative.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
-      is_average <- names_r %in% names(built)
-      line_cols <- ifelse(is_average, colours, "grey60")
+      # The averages in their own styles; the single gauges alike, thin and grey, underneath.
+      line_cols <- ifelse(is_average, style$colour, .colour("pale"))
+      marks <- c(.colour("reference"), .colour("ink"))
+      .event_page(length(top_floods), c(2, 1.3), function() {
+        reach.viz::flood_key(c(names_r[is_average], "Single gauges", "Flow", "Flow peak",
+                               "End of the rain window"),
+                             col = c(style$colour[is_average],
+                                     .colour(c("pale", "observed")), marks),
+                             lwd = c(rep(2.5, sum(is_average)), 1.5, 2, 1, 1),
+                             lty = c(style$lty[is_average], 1, 1, 2, 1),
+                             main = "Rain added up through the largest events, and the flow")
+      })
       for (k in seq_along(top_floods)) {
         e <- top_floods[k]
         w <- floods$rain_start[e]:min(floods$flow_end[e], length(grid$time))
@@ -578,66 +589,47 @@
         totals <- vapply(rains, function(r) cumsum(ifelse(is.finite(r[w]), r[w], 0)),
                          numeric(length(w)))
         if (is.null(dim(totals))) totals <- matrix(totals, nrow = 1)
-        # The flow first, in grey on its own axis at the right.
-        graphics::plot(grid$time[w],
-                       flow[w],
-                       type = "l",
-                       col = "grey75",
-                       lwd = 2,
-                       axes = FALSE,
-                       xlab = "",
-                       ylab = "")
-        graphics::axis(4, col.axis = "grey40")
-        graphics::mtext("Flow (m3/s)", side = 4, line = 2.5, cex = 0.7, col = "grey40")
-        # Then the rain over it, on the left axis.
-        graphics::par(new = TRUE)
-        graphics::matplot(grid$time[w],
-                          totals,
-                          type = "l",
-                          lty = 1,
-                          lwd = ifelse(is_average, 2.5, 1),
-                          col = line_cols,
-                          xlab = "",
-                          ylab = "Cumulative rain (mm)",
-                          main = sprintf("%d. %s: peak %.1f m3/s, quick flow %.1f mm",
-                                         k,
-                                         format(grid$time[floods$rain_start[e]], "%d %b %Y"),
-                                         floods$peak_flow[e],
-                                         floods$quickflow_mm[e]),
-                          cex.main = 0.95)
-        graphics::abline(v = grid$time[floods$peak_row[e]], lty = 2, col = "grey50")
-        graphics::abline(v = grid$time[floods$rain_end[e]], lty = 1, col = "grey30")
+        times <- grid$time[w]
+        mark <- function() {
+          graphics::abline(v = grid$time[c(floods$peak_row[e], floods$rain_end[e])], lty = 2:1,
+                           col = marks)
+        }
+        reach.viz::flood_par(mar = c(0.6, 4.4, 2.8, 1))
+        reach.viz::flood_plot(range(times), range(0, totals), type = "n", xaxt = "n", xlab = "",
+                              ylab = "Rain so far (mm)",
+                              main = sprintf("%d. %s", k,
+                                             format(grid$time[floods$rain_start[e]], "%d %b %Y")),
+                              sub = sprintf("Peak %.1f m3/s, quick flow %.1f mm",
+                                            floods$peak_flow[e], floods$quickflow_mm[e]))
+        mark()
+        for (i in order(is_average)) {
+          graphics::lines(times, totals[, i], col = line_cols[i],
+                          lwd = if (is_average[i]) 2.5 else 1.5,
+                          lty = if (is_average[i]) style$lty[i] else 1)
+        }
+        reach.viz::flood_par(mar = c(2.6, 4.4, 0.4, 1))
+        reach.viz::flood_plot(times, flow[w], type = "n", xlab = "", ylab = "Flow (m3/s)",
+                              ylim = c(0, max(flow[w], 0, na.rm = TRUE)))
+        mark()
+        graphics::lines(times, flow[w], col = .colour("observed"), lwd = 2)
       }
-      # The last panel holds the legend: the averages by name, the single gauges together.
-      graphics::plot.new()
-      graphics::legend("center",
-                       c(names_r[is_average], "Single gauges", "Flow (right axis)", "Flow peak",
-                         "End of the rain window"),
-                       col = c(colours[is_average], "grey60", "grey75", "grey50", "grey30"),
-                       lwd = c(rep(2.5, sum(is_average)), 1, 2, 1, 1),
-                       lty = c(rep(1, sum(is_average)), 1, 1, 2, 1),
-                       bty = "n",
-                       cex = 0.9,
-                       ncol = 2)
     }, height = 1800)
 
     # HOW TO READ flood_windows.png: inst/notes/rain_comparison_plots.R
     png_of("flood_windows.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
+      .event_page(length(top_floods), c(1, 2.3), function() {
+        reach.viz::flood_key(c("Mean of the series' rain", "Flow", "Baseflow line", "Quick flow",
+                               "Rain burst"),
+                             col = c(.colour(c("rain", "observed", "soft")),
+                                     .tint("simulated", 0.3), .tint("reference", 0.2)),
+                             pch = c(15, NA, NA, 15, 15), pt.cex = 1.8,
+                             lwd = c(NA, 2, 1, NA, NA), lty = c(NA, 1, 2, NA, NA),
+                             main = "The windows of the largest events")
+      })
       for (k in seq_along(top_floods)) {
         .plot_flood_window(k, top_floods[k], floods, grid$time, flow, flood_baseflow, average,
                            window_h, flood_response_h, step_hours, events_found$rain_min)
       }
-      graphics::plot.new()
-      graphics::legend("center",
-                       c("Flow", "Baseflow line", "Quick flow", "Rain burst",
-                         "Mean of the series' rain"),
-                       col = c("#1B6F80", "grey40", grDevices::adjustcolor("#1B6F80", 0.3),
-                               grDevices::adjustcolor("#9ec9e2", 0.6), "#3B5BA5"),
-                       lwd = c(2, 1, 10, 10, 1),
-                       lty = c(1, 2, 1, 1, 1),
-                       bty = "n",
-                       cex = 0.9)
     }, height = 1800)
   }
 
@@ -704,27 +696,28 @@
       })
       days <- as.Date(names(daily[[1]]))
       top <- max(c(1.5, unlist(daily)[is.finite(unlist(daily))])) * 1.15
-      graphics::par(mar = c(4, 4.5, 2, 9))
-      graphics::plot(range(days),
-                     c(0, top),
-                     type = "n",
-                     xlab = "",
-                     ylab = "Effective number of gauges",
-                     main = "How many gauges each catchment average used, day by day")
-      graphics::abline(h = 1.5, lty = 2, col = "grey50")
+      own <- style[match(names(daily), names_r), ]
+      reach.viz::flood_par(mar = c(2.6, 4.4, 3.6, 9))
+      reach.viz::flood_plot(range(days),
+                            c(0, top),
+                            type = "n",
+                            xlab = "",
+                            ylab = "Effective number of gauges",
+                            main = "How many gauges each catchment average used, day by day",
+                            sub = "Ticks along the top: the 20 largest events")
+      graphics::abline(h = 1.5, lty = 2, col = .colour("threshold"))
       for (i in seq_along(daily)) {
         v <- daily[[i]]
         v[!is.finite(v)] <- NA
-        graphics::lines(days, v, col = colours[match(names(daily)[i], names_r)], lwd = 2)
+        graphics::lines(days, v, col = own$colour[i], lty = own$lty[i], lwd = 2)
       }
       graphics::rug(as.Date(grid$time[floods$rain_start[largest]]),
                     side = 3,
-                    col = "grey40",
+                    col = .colour("soft"),
                     lwd = 2)
       # Each line named at its right-hand end, at its usual value.
-      label_ends(vapply(daily, function(v) stats::median(v[is.finite(v)]), 0),
-                 names(daily),
-                 colours[match(names(daily), names_r)])
+      .label_ends(vapply(daily, function(v) stats::median(v[is.finite(v)]), 0),
+                  names(daily), own$colour, own$lty)
     })
 
     # The largest events that fell while a gauge was missing, so an average used fewer gauges
@@ -775,30 +768,30 @@
           p <- pairs_rg[pairs_rg$gauge == n, ]
           vapply(months, function(m) sum(p$month == m), numeric(1))
         }, numeric(12))
-        gauge_cols <- colours[match(gauge_names, names_r)]
-        graphics::par(mar = c(4, 4.5, 2, 9))
+        own <- style[match(gauge_names, names_r), ]
+        reach.viz::flood_par(mar = c(2.6, 4.4, 3.6, 9))
         yr <- range(c(0.5, 1.5, by_month), na.rm = TRUE)
-        graphics::matplot(seq_along(months),
-                          by_month,
-                          type = "l",
-                          lty = 1,
-                          lwd = 2,
-                          col = gauge_cols,
-                          xaxt = "n",
-                          xlab = "",
-                          ylim = yr,
-                          ylab = "Radar / gauge, daily totals (median)",
-                          main = "Radar against each gauge, month by month")
+        reach.viz::flood_plot(c(1, 12),
+                              yr,
+                              type = "n",
+                              xaxt = "n",
+                              xlab = "",
+                              ylab = "Radar / gauge, daily totals (median)",
+                              main = "Radar against each gauge, month by month",
+                              sub = "The larger the point, the more days behind it")
+        graphics::axis(1, at = seq_along(months), labels = month.abb[months],
+                       col = .colour("reference"))
+        graphics::abline(h = 1, lty = 2, col = .colour("reference"))
         for (j in seq_along(gauge_names)) {
-          graphics::points(seq_along(months), by_month[, j], pch = 19, col = gauge_cols[j],
+          graphics::lines(seq_along(months), by_month[, j], col = own$colour[j], lty = own$lty[j],
+                          lwd = 2)
+          graphics::points(seq_along(months), by_month[, j], pch = 19, col = own$colour[j],
                            cex = 0.5 + sqrt(days_in[, j]) / 3)
         }
-        graphics::axis(1, at = seq_along(months), labels = month.abb[months])
-        graphics::abline(h = 1, lty = 2, col = "grey50")
         last <- apply(by_month, 2, function(v) {
           if (any(is.finite(v))) utils::tail(v[is.finite(v)], 1) else NA_real_
         })
-        label_ends(last, gauge_names, gauge_cols)
+        .label_ends(last, gauge_names, own$colour, own$lty)
       })
     }
   }

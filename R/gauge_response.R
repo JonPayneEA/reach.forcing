@@ -197,22 +197,46 @@ print.pdm_gauge_response <- function(x, ...) {
   invisible(x)
 }
 
+#' @param x,object A `pdm_gauge_response`, for `plot()` and `autoplot()`.
+#' @param ... Unused.
+#' @rdname gauge_response
 #' @export
 plot.pdm_gauge_response <- function(x, ...) {
-  old <- graphics::par(mar = c(4, 4.2, 0.8, 0.6))
-  on.exit(graphics::par(old))
   rows <- x$correlation
-  gauges <- unique(rows$gauge)
-  cols <- grDevices::hcl.colors(max(3L, length(gauges)), "Dark 3")[seq_along(gauges)]
-  graphics::plot(range(rows$lag_h), range(c(0, rows$r), na.rm = TRUE), type = "n", las = 1,
-                 xlab = "Lag of the rise in flow behind the rain (hours)", ylab = "Correlation")
-  graphics::abline(h = 0, v = 0, col = "grey80")
-  for (i in seq_along(gauges)) {
-    g <- rows[rows$gauge == gauges[i], ]
-    graphics::lines(g$lag_h, g$r, col = cols[i], lwd = 1.6)
+  style <- .series_style(unique(rows$gauge))
+  old <- reach.viz::flood_par()
+  on.exit(graphics::par(old))
+  reach.viz::flood_plot(range(rows$lag_h), range(c(0, rows$r), na.rm = TRUE), type = "n",
+                        xlab = "Lag of the rise in flow behind the rain (hours)",
+                        ylab = "Correlation")
+  graphics::abline(h = 0, v = 0, col = .colour("reference"))
+  for (i in seq_len(nrow(style))) {
+    g <- rows[rows$gauge == style$name[i], ]
+    graphics::lines(g$lag_h, g$r, col = style$colour[i], lty = style$lty[i], lwd = 2)
     k <- which.max(g$r)
-    if (length(k)) graphics::points(g$lag_h[k], g$r[k], col = cols[i], pch = 19)
+    if (length(k)) graphics::points(g$lag_h[k], g$r[k], col = style$colour[i], pch = 19)
   }
-  graphics::legend("topright", gauges, col = cols, lwd = 1.6, bty = "n", cex = 0.8)
+  reach.viz::flood_key(style$name, col = style$colour, lty = style$lty,
+                       main = "How closely the river follows each gauge")
   invisible(x)
+}
+
+#' @rdname gauge_response
+#' @importFrom ggplot2 .data
+#' @exportS3Method ggplot2::autoplot
+autoplot.pdm_gauge_response <- function(object, ...) {
+  rows <- as.data.frame(object$correlation)
+  style <- .series_style(unique(rows$gauge))
+  rows$gauge <- factor(rows$gauge, levels = style$name)
+  peak <- do.call(rbind, lapply(split(rows, rows$gauge), function(g) g[which.max(g$r), ]))
+  ggplot2::ggplot(rows, ggplot2::aes(.data$lag_h, .data$r, colour = .data$gauge)) +
+    ggplot2::geom_hline(yintercept = 0, colour = .colour("reference")) +
+    ggplot2::geom_vline(xintercept = 0, colour = .colour("reference")) +
+    ggplot2::geom_line(ggplot2::aes(linetype = .data$gauge), linewidth = 0.8, na.rm = TRUE) +
+    ggplot2::geom_point(data = peak, size = 2) +
+    ggplot2::scale_colour_manual(values = stats::setNames(style$colour, style$name)) +
+    ggplot2::scale_linetype_manual(values = stats::setNames(style$lty, style$name)) +
+    ggplot2::labs(x = "Lag of the rise in flow behind the rain (hours)", y = "Correlation",
+                  title = "How closely the river follows each gauge") +
+    reach.viz::theme_flood()
 }

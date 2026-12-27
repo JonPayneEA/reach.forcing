@@ -42,7 +42,7 @@
 # One row per rain series: its rain each year (calendar or water year, as year_start_month
 # sets; a water year is named by both its years, such as 2023/24) against the median of all the
 # series that year, as a departure in per cent, one symbol per year, joined across the years.
-# Series whose departure swings by more than 5 points between years are named in red.
+# Series whose departure swings by more than 5 points between years are named in orange.
 # Good: each series' symbols close together, whatever their distance from zero (a steady
 #   difference is a matter of scale, which the water balance then judges).
 # Worry if: one series' symbols sit far apart: it read high or low in some years only. A gauge
@@ -51,7 +51,7 @@
 # HOW TO READ runoff_ratio_by_series.png
 # The runoff ratio (flow / rain) season by season through the record (three months at a
 # time, on the steps every series has): the line is the median of the series, the band the
-# range between the lowest and the highest, the red line 1. Every series has the same flow, so
+# range between the lowest and the highest, the dashed line 1. Every series has the same flow, so
 # the band is the rain's disagreement and the line the catchment's own rhythm: high in winter,
 # when the ground is wet, low in summer.
 # Good: a line well below 1 that rises each winter and falls each summer, in a narrow band.
@@ -92,7 +92,8 @@
 # One box per rain series: the runoff ratios (quick flow over that series' rain) of the events
 # it was scored on, those with at least missed_min_mm of rain from the median series and every
 # step of the series there. Above each box, how many events it was scored on and how many it
-# missed. The red line is 1: above it, the event had more quick flow than the series recorded
+# missed. Boxes of the catchment averages are blue, those of single gauges grey. The dashed
+# line is 1: above it, the event had more quick flow than the series recorded
 # rain.
 # Good: a narrow box well below 1, with few points near the line and few misses.
 # Worry if: a box is wide (the series sees some storms well and others badly); points at or
@@ -100,10 +101,10 @@
 #   where single gauges fail most: a catchment average from several gauges usually does better.
 
 # HOW TO READ largest_floods_cumulative.png
-# One panel per event, the five largest by peak flow: each series' rain added up through the
-# event (left axis; the catchment averages in colour, single gauges thin grey), and the river's
-# flow behind it in grey (right axis). The dashed line is the peak; the solid one the end of
-# the rain window, the rain the event's runoff ratio counts. The title gives the event's start,
+# A pair of panels per event, the five largest by peak flow. Above, each series' rain added up
+# through the event: the catchment averages in colour, single gauges thin grey. Below, the
+# river's flow. The dashed line is the peak; the solid one the end of the rain window, the rain
+# the event's runoff ratio counts. The titles give the event's start,
 # peak flow and quick flow. largest_events.csv has each series' total and runoff ratio.
 # Good: the lines climb together and end close together; the rain comes before the rise in
 #   flow, and the lines are flat by the peak; the rain window ends soon after the peak.
@@ -115,10 +116,10 @@
 #   see event_max_response_h).
 
 # HOW TO READ flood_windows.png
-# One panel per event, the five largest by peak flow: the flow (dark line), the baseflow line
-# the quick flow is measured above (dashed), the quick flow itself (shaded under the flow),
-# the rain bursts (pale bands) and the average of the series' rain each step (bars from the
-# top, right axis). The windows are found by DMCA-ESR from the rain and flow alone. The rain
+# A pair of panels per event, the five largest by peak flow. Above, the average of the series'
+# rain each step. Below, the flow (black line), the baseflow line the quick flow is measured
+# above (dashed), the quick flow itself (shaded under the flow) and the rain bursts (grey
+# bands). The windows are found by DMCA-ESR from the rain and flow alone. The rain
 # window runs from the first burst to the last, so a merged flood's window can hold dry time; the
 # bands show only the bursts (wet steps, joined across dry gaps no longer than the response
 # time), and the title gives the window's wet hours and its longest dry run.
@@ -183,10 +184,10 @@
 
 # HOW TO READ flood_ratio_vs_rain.png
 # Each event's runoff ratio against its rain, both on log scales, on the series recommended
-# first. Events peaking above the top of the rating are filled red; the line is the relation
+# first. Events peaking above the top of the rating are filled orange; the line is the relation
 # fitted to the events below it.
-# Good: the red points on the line's run, among the rest.
-# Worry if: the red points sit well above the line (the rating reads high at the top) or well
+# Good: the orange points on the line's run, among the rest.
+# Worry if: the orange points sit well above the line (the rating reads high at the top) or well
 #   below it (bypass, or the rating reads low at the top). Bigger storms giving higher ratios
 #   is normal: they fall on wetter ground.
 
