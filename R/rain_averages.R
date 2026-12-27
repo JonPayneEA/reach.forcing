@@ -31,10 +31,16 @@
 
 # The grid over the catchment, `spacing` metres, a cell beyond the boundary's extent each way:
 # the cells' centres, the mask of those inside the boundary, and the gauge nearest each inside
-# cell, for the report's map.
+# cell, for the report's map. The grid is centred on the extent, so that it leans to no side:
+# started on the extent's western and southern edges, it would count centres on those two and
+# none on the others.
 .rain_cell_grid <- function(boundary, gauges, spacing) {
-  cells_x <- seq(min(boundary$x) - spacing, max(boundary$x) + spacing, by = spacing)
-  cells_y <- seq(min(boundary$y) - spacing, max(boundary$y) + spacing, by = spacing)
+  centres <- function(z) {
+    n <- ceiling(diff(range(z)) / spacing - 1e-9) + 2
+    mean(range(z)) + (seq_len(n) - (n + 1) / 2) * spacing
+  }
+  cells_x <- centres(boundary$x)
+  cells_y <- centres(boundary$y)
   mask <- catchment_mask(cells_x, cells_y, boundary)
   inside_cells <- which(mask, arr.ind = TRUE)
   cx <- cells_x[inside_cells[, 1]]
