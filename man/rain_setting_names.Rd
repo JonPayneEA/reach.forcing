@@ -11,7 +11,7 @@ A character vector.
 }
 \description{
 Every key \code{rain.yml} may hold, for a function that writes the file, such as
-\code{reach.hydro::set_catchment()}.
+\code{flode::set_catchment()}.
 }
 \examples{
 head(rain_setting_names())

@@ -376,7 +376,7 @@ print.pdm_rain_settings <- function(x, ...) {
 #' The names of the settings for the rain comparison
 #'
 #' Every key `rain.yml` may hold, for a function that writes the file, such as
-#' `reach.hydro::set_catchment()`.
+#' `flode::set_catchment()`.
 #'
 #' @return A character vector.
 #' @examples
