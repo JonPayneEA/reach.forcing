@@ -192,3 +192,15 @@ test_that("rain.yml no longer takes the rating's settings: rating.yml does", {
   expect_error(read_rain_settings(file.path(folder, "rain.yml")),
                "move top_stage_m there")
 })
+
+test_that("the short rain.yml holds only known settings, with the defaults of the full file", {
+  settings <- function(name) {
+    file <- system.file("examples", name, package = "reach.forcing")
+    reach.utils::read_flat_yaml(file, rain_setting_names(), "rain.yml")
+  }
+  short <- settings("rain_short.yml")
+  full <- settings("rain.yml")
+  expect_true(all(names(short) %in% names(full)))
+  expect_lt(length(short), length(full) / 2)
+  for (k in setdiff(names(short), "gauge_ids")) expect_identical(short[[k]], full[[k]], info = k)
+})

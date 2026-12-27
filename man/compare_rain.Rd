@@ -47,13 +47,13 @@ asks; the rating checks use reach.rate. Both are needed only when the settings c
 }
 \examples{
 \dontrun{
-# A catchment's folder, set up with new_catchment() in reach.hydro.
+# A catchment's folder, set up with new_catchment() in flode.
 x <- compare_rain("My_River")
 x$ranking[, c("rain", "place", "response_r", "lag_h")]
 x$clocks[, c("gauge", "verdict")]
 }
 }
 \seealso{
-\code{reach.hydro::new_catchment()}, \code{\link[=read_rain_settings]{read_rain_settings()}}, \code{\link[=read_calibration_inputs]{read_calibration_inputs()}},
+\code{flode::new_catchment()}, \code{\link[=read_rain_settings]{read_rain_settings()}}, \code{\link[=read_calibration_inputs]{read_calibration_inputs()}},
 \code{\link[reach.utils:read_plot_notes]{reach.utils::read_plot_notes()}}
 }

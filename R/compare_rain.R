@@ -48,12 +48,12 @@
 #'   `pdm_radar_layouts`.
 #' @examples
 #' \dontrun{
-#' # A catchment's folder, set up with new_catchment() in reach.hydro.
+#' # A catchment's folder, set up with new_catchment() in flode.
 #' x <- compare_rain("My_River")
 #' x$ranking[, c("rain", "place", "response_r", "lag_h")]
 #' x$clocks[, c("gauge", "verdict")]
 #' }
-#' @seealso `reach.hydro::new_catchment()`, [read_rain_settings()], [read_calibration_inputs()],
+#' @seealso `flode::new_catchment()`, [read_rain_settings()], [read_calibration_inputs()],
 #'   [reach.utils::read_plot_notes()]
 #' @export
 compare_rain <- function(settings, report = TRUE) {
