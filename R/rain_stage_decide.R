@@ -133,19 +133,26 @@
       # HOW TO READ drop_one_gauge.png: inst/notes/rain_comparison_plots.R
       png_of("drop_one_gauge.png", function() {
         ms <- unique(influence$average)
-        graphics::par(mfrow = c(1, length(ms)), mar = c(4.5, 8, 2.5, 1))
+        reach.viz::flood_par(mfrow = c(1, length(ms)), mar = c(3.8, 8, 3.6, 1))
         lim <- range(c(-0.02, 0.02, influence$d_response_r), na.rm = TRUE)
         for (m in ms) {
           d <- influence[influence$average == m, ]
           d <- d[order(d$d_response_r), ]
           out <- if (!is.null(d$km_outside)) d$km_outside > 0 else rep(FALSE, nrow(d))
-          graphics::plot(d$d_response_r, seq_len(nrow(d)), xlim = lim, yaxt = "n",
-                         pch = ifelse(out, 19, 1), col = ifelse(d$verdict == "harms",
-                                                                "#B3261E", "#1B6F80"),
-                         xlab = "Change in correlation without the gauge", ylab = "",
-                         main = m)
-          graphics::axis(2, at = seq_len(nrow(d)), labels = d$gauge, las = 1)
-          graphics::abline(v = 0, lty = 2, col = "grey50")
+          reach.viz::flood_plot(d$d_response_r, seq_len(nrow(d)), type = "n", xlim = lim,
+                                ylim = c(0.5, nrow(d) + 0.5), yaxt = "n", grid = "x",
+                                xlab = "Change in correlation without the gauge", ylab = "")
+          graphics::axis(2, at = seq_len(nrow(d)), labels = d$gauge, lwd = 0)
+          graphics::abline(v = 0, lty = 2, col = .colour("reference"))
+          graphics::points(d$d_response_r, seq_len(nrow(d)), pch = ifelse(out, 19, 1), lwd = 2,
+                           col = ifelse(d$verdict == "harms", .flagged(), .colour("simulated")))
+          if (m == ms[1]) {
+            reach.viz::flood_key(c("Harms", "Outside the catchment", "Inside"),
+                                 col = c(.flagged(), rep(.colour("ink"), 2)),
+                                 pch = c(15, 19, 1), main = m)
+          } else {
+            reach.viz::flood_key("", main = m)
+          }
         }
       })
     }
@@ -263,23 +270,26 @@
   # HOW TO READ balance_years.png: inst/notes/rain_comparison_plots.R
   if (diagnosis$gap$kind != "not assessed") png_of("balance_years.png", function() {
     y <- diagnosis$years[diagnosis$years$complete >= 0.9, ]
-    graphics::par(mar = c(4, 4.5, 2, 1))
+    reach.viz::flood_par(mar = c(2.6, 4.4, 3.6, 1))
     k <- seq_len(nrow(y))
     span_mm <- range(y$flow_mm, y$flow_low_mm, y$flow_high_mm, na.rm = TRUE)
-    graphics::plot(k,
-                   y$flow_mm,
-                   xlim = c(0.5, length(k) + 0.5),
-                   ylim = span_mm + c(-0.1, 0.1) * diff(span_mm),
-                   xaxt = "n",
-                   pch = 19,
-                   col = "#1B6F80",
-                   xlab = "",
-                   ylab = "Flow, mm",
-                   main = sprintf("Flow each %s against the range Fu's curve allows (%s)",
-                                  year_word, reference_rain))
-    graphics::segments(k, y$flow_low_mm, k, y$flow_high_mm, lwd = 8, col = "grey80")
-    graphics::points(k, y$flow_mm, pch = 19, col = "#1B6F80")
-    graphics::axis(1, at = k, labels = y$period)
+    reach.viz::flood_plot(k,
+                          y$flow_mm,
+                          type = "n",
+                          xlim = c(0.5, length(k) + 0.5),
+                          ylim = span_mm + c(-0.1, 0.1) * diff(span_mm),
+                          xaxt = "n",
+                          xlab = "",
+                          ylab = "Flow (mm)")
+    graphics::segments(k, y$flow_low_mm, k, y$flow_high_mm, lwd = 8, lend = "butt",
+                       col = .colour("band_inner"))
+    graphics::points(k, y$flow_mm, pch = 19, col = .colour("observed"))
+    graphics::axis(1, at = k, labels = y$period, col = .colour("reference"))
+    reach.viz::flood_key(c("Measured flow", "Range Fu's curve allows"),
+                         col = .colour(c("observed", "band_inner")), pch = c(19, 15),
+                         pt.cex = c(1, 1.8),
+                         main = sprintf("Flow each %s against the range Fu's curve allows (%s)",
+                                        year_word, reference_rain))
   })
 
   # HOW TO READ flood_ratio_vs_rain.png: inst/notes/rain_comparison_plots.R
@@ -288,29 +298,29 @@
                             diagnosis$floods$runoff_ratio > 0 & diagnosis$floods$rain_mm > 0, ]
     if (!nrow(f)) return(invisible())
     above <- f$above_top %in% TRUE
-    graphics::par(mar = c(4.5, 4.5, 2, 1))
-    graphics::plot(f$rain_mm,
-                   f$runoff_ratio,
-                   log = "xy",
-                   pch = ifelse(above, 19, 1),
-                   col = ifelse(above, "#B3261E", "#1B6F80"),
-                   xlab = "Event rain, mm",
-                   ylab = "Runoff ratio (quick flow / rain)",
-                   main = sprintf("Event runoff ratios against rain (%s)", reference_rain))
+    shades <- c(.colour("simulated"), .flagged())
+    reach.viz::flood_par()
+    reach.viz::flood_plot(f$rain_mm,
+                          f$runoff_ratio,
+                          log = "xy",
+                          grid = "xy",
+                          pch = ifelse(above, 19, 1),
+                          col = ifelse(above, shades[2], shades[1]),
+                          xlab = "Event rain (mm)",
+                          ylab = "Runoff ratio (quick flow / rain)")
     below <- !above
     if (sum(below) >= 3) {
       fit <- stats::lm(log(runoff_ratio) ~ log(rain_mm), data = f[below, ])
       r <- exp(seq(log(min(f$rain_mm)), log(max(f$rain_mm)), length.out = 50))
       graphics::lines(r, exp(stats::predict(fit, newdata = data.frame(rain_mm = r))),
-                      col = "grey40")
+                      col = .colour("reference"), lwd = 2)
     }
-    graphics::legend("topleft",
-                     bty = "n",
-                     cex = 0.8,
-                     c("Peak below the top of the rating", "Peak above it", "Fitted to those below"),
-                     pch = c(1, 19, NA),
-                     lty = c(NA, NA, 1),
-                     col = c("#1B6F80", "#B3261E", "grey40"))
+    reach.viz::flood_key(c("Peak below the top of the rating", "Peak above it",
+                           "Fitted to those below"),
+                         pch = c(1, 19, NA),
+                         lty = c(NA, NA, 1),
+                         col = c(shades, .colour("reference")),
+                         main = sprintf("Event runoff ratios against rain (%s)", reference_rain))
   })
 
   .rain_step_result(environment())

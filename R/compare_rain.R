@@ -248,7 +248,8 @@ print.pdm_radar_layouts <- function(x, ...) {
 )
 
 # The stages read the names they are given through list2env(), which R CMD check cannot see.
-utils::globalVariables(unique(unlist(.rain_stage_inputs)))
+# So do the steps within a stage: the series' chart styles pass between them.
+utils::globalVariables(c(unique(unlist(.rain_stage_inputs)), "is_average", "style"))
 
 # The rain comparison's downloads and radar extracts, kept between runs so a second run is quick.
 .rain_cache_files <- c("gauge_downloads.csv", "radar_extract.csv", "radar_extract_files.txt",

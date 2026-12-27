@@ -2,6 +2,8 @@
 % Please edit documentation in R/gauge_response.R
 \name{gauge_response}
 \alias{gauge_response}
+\alias{plot.pdm_gauge_response}
+\alias{autoplot.pdm_gauge_response}
 \title{Which rain gauge the river answers to}
 \usage{
 gauge_response(
@@ -17,6 +19,10 @@ gauge_response(
   dry_mm = 5,
   events = NULL
 )
+
+\method{plot}{pdm_gauge_response}(x, ...)
+
+\method{autoplot}{pdm_gauge_response}(object, ...)
 }
 \arguments{
 \item{gauges}{A data frame or matrix of rain, mm per step, one column per gauge, named.
@@ -44,6 +50,10 @@ for every event.}
 \item{dry_mm}{Event rain at the other gauges above which a near-empty gauge counts as dry.}
 
 \item{events}{Events from \code{\link[=find_events]{find_events()}}, if already found on the same record.}
+
+\item{x, object}{A \code{pdm_gauge_response}, for \code{plot()} and \code{autoplot()}.}
+
+\item{...}{Unused.}
 }
 \value{
 A \code{pdm_gauge_response} list: \code{summary}, one row per gauge as described above;

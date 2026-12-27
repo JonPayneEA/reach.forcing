@@ -1,3 +1,15 @@
+# reach.forcing 0.9.0
+
+- **Charts take the Flode style from `reach.viz`.** This covers every figure in the rain comparison
+  and `plot()` on a `gauge_response()` result. Measured flow is black, and legends sit above the
+  plot instead of over the data.
+- Each rain series keeps one colour and line type through the whole report. Catchment averages are
+  solid lines and single gauges dashed.
+- The event charts give rain and flow a panel each. They used to share one panel with two scales.
+- The gauge influence chart (`drop_one_gauge.png`) now has a legend.
+- `gauge_response()` results have an `autoplot()` method.
+- `reach.viz` and `ggplot2` are now needed.
+
 # reach.forcing 0.8.0
 
 - **`find_events()` no longer loses floods whose rain eases but never stops.** The published

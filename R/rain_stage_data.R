@@ -143,47 +143,46 @@
                      width = 1400,
                      height = 1400,
                      res = 150)
-      graphics::par(mar = c(4, 4.5, 2, 1))
+      .map_par()
 
       # The search circle first, as it sets the extent of the map.
       circle <- seq(0, 2 * pi, length.out = 200)
-      graphics::plot(centroid[["x"]] + 1000 * radius * cos(circle),
-                     centroid[["y"]] + 1000 * radius * sin(circle),
-                     type = "l",
-                     lty = 2,
-                     col = "grey50",
-                     asp = 1,
-                     xlab = "Easting (m)",
-                     ylab = "Northing (m)",
-                     main = sprintf("Rain gauges within %g km of the centroid", radius))
+      reach.viz::flood_plot(centroid[["x"]] + 1000 * radius * cos(circle),
+                            centroid[["y"]] + 1000 * radius * sin(circle),
+                            type = "l",
+                            lty = 2,
+                            col = .colour("reference"),
+                            grid = "none",
+                            asp = 1,
+                            xlab = "Easting (m)",
+                            ylab = "Northing (m)")
 
       # Rings 5 and 10 km out from the boundary, by buffering it.
       ring <- sf::st_sfc(sf::st_polygon(list(as.matrix(rbind(boundary, boundary[1, ])))),
                          crs = 27700)
       for (km in c(5, 10)) {
         xy <- sf::st_coordinates(sf::st_buffer(ring, 1000 * km))
-        graphics::lines(xy[, "X"], xy[, "Y"], col = "grey75")
+        graphics::lines(xy[, "X"], xy[, "Y"], col = .colour("pale"))
       }
 
       # The catchment, its centroid, and the gauges (filled inside, open outside).
-      graphics::polygon(boundary$x, boundary$y, border = "#B3261E", lwd = 2)
-      graphics::points(centroid[["x"]], centroid[["y"]], pch = 3, cex = 1.5, lwd = 2)
+      graphics::polygon(boundary$x, boundary$y, border = .colour("ink"), lwd = 2)
+      graphics::points(centroid[["x"]], centroid[["y"]], pch = 3, cex = 1.5, lwd = 2,
+                       col = .colour("ink"))
       graphics::points(nearby$x,
                        nearby$y,
                        pch = ifelse(nearby$inside, 19, 1),
                        cex = 1.3,
-                       col = "#1B6F80",
+                       col = .colour("simulated"),
                        lwd = 2)
       graphics::text(nearby$x, nearby$y, nearby$wiski_id, pos = 3, cex = 0.7)
-      graphics::legend("bottomleft",
-                       bty = "n",
-                       cex = 0.8,
-                       c("Catchment", "Centroid", "Gauge inside", "Gauge outside",
-                         "5 and 10 km from the boundary", "Search radius"),
-                       col = c("#B3261E", "black", "#1B6F80", "#1B6F80", "grey75", "grey50"),
-                       pch = c(NA, 3, 19, 1, NA, NA),
-                       lty = c(1, NA, NA, NA, 1, 2),
-                       lwd = c(2, 2, 2, 2, 1, 1))
+      reach.viz::flood_key(c("Catchment", "Centroid", "Gauge inside", "Gauge outside",
+                             "5 and 10 km from the boundary", "Search radius"),
+                           col = .colour(c("ink", "ink", "simulated", "simulated", "pale",
+                                           "reference")),
+                           pch = c(NA, 3, 19, 1, NA, NA),
+                           lty = c(1, NA, NA, NA, 1, 2),
+                           main = sprintf("Rain gauges within %g km of the centroid", radius))
       grDevices::dev.off()
 
       # The list, and a line ready to paste for the gauges inside or within 5 km; then stop, so
