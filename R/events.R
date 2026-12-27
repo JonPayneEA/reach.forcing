@@ -103,21 +103,23 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'    `rain_min` delimits it), then to where the flow starts to rise and finishes receding
 #'    (from the signs of the flow fluctuations, which are negative before the centre of mass
 #'    and positive after it).
-#' 4. Discard events with no dry spell around their rain, or whose flow window does not start
+#' 4. Join rain events that touch with rain still falling, unless `join_rain = FALSE`.
+#' 5. Discard events with no dry spell around their rain, or whose flow window does not start
 #'    before the flow's centre of mass and end after it; merge events that overlap.
 #'
 #' This is an independent implementation from the published description and its reference
-#' code. One detail differs: overlapping events merge into one spanning all of them, where the
-#' reference code takes the end of the last. Rain windows that would run off either end of the
-#' record are discarded.
+#' code. Two details differ. Rain events that touch are joined (see `join_rain`). And overlapping
+#' events merge into one spanning all of them, where the reference code takes the end of the last.
+#' Rain windows that would run off either end of the record are discarded.
 #'
 #' It was checked against the authors' reference code
 #' (\url{https://github.com/giuliagiani/DMCA-ESR}), run in Octave, on three synthetic records:
 #' two years of hourly data from a fast and a slow catchment, and ten years of daily data. The
-#' response times and all 663 event windows were identical. None of those records had
-#' overlapping events, so the one deliberate difference above was not exercised.
+#' response times and all 663 event windows were identical, with the published behaviour that
+#' `join_rain = FALSE` keeps. None of those records had overlapping events, so the merging above
+#' was not exercised.
 #'
-#' The work is done by the C core (`pdm_find_events()` and `pdm_event_summary()` in
+#' The work is done by the C core (`rf_find_events()` and `rf_event_summary()` in
 #' `src/events_core.h`), which other languages can call directly; `options(reach.forcing.engine = "r")`
 #' runs the R reference implementation instead.
 #'
@@ -140,7 +142,14 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   apart, with the flow between them falling below `trough` times the smaller peak; events
 #'   whose flow windows overlap are always one flood. Merged events span all their parts, and
 #'   their rain, peak and volumes are worked out afresh. This is the default. `FALSE` gives
-#'   the published method's events unchanged, an event per burst of rain.
+#'   an event per burst of rain.
+#' @param join_rain Join rain events that touch while rain is still falling above `rain_min`.
+#'   DMCA-ESR can cut one long spell of rain into two events with no dry step between them, and
+#'   then drops both, because an event must have a dry step on each side; the flood they caused is
+#'   lost. With `TRUE` (the default) the two are one event before that rule is applied, along with
+#'   the event before them if its flow is still rising when theirs begins to respond. `FALSE`
+#'   follows the published method. For its events unchanged, also set `independent = FALSE`,
+#'   `recession = NULL` and `foot = FALSE`.
 #' @param recession How far down its recession a flow window must run, as the share of the rise
 #'   (peak minus the flow at the window's start) the flow must have fallen to. DMCA-ESR ends a
 #'   flow window where the sign of the flow fluctuation turns, which on a slow recession can be
@@ -195,7 +204,7 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
                         max_response_h = 150, area_km2 = NULL, independent = TRUE,
                         separation = 3, trough = 2 / 3, recession = 0.1,
-                        max_rain_gap_h = NULL, foot = TRUE) {
+                        max_rain_gap_h = NULL, foot = TRUE, join_rain = TRUE) {
   rain_min <- rain_min %||% (0.2 * dt^-0.5)
   .check(.scalar(rain_min, 0, strict = TRUE), "rain_min must be a positive intensity, mm/h")
   .check(is.null(time) || length(time) == length(rain), "time must match rain in length")
@@ -207,13 +216,14 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   .check(is.null(max_rain_gap_h) || .scalar(max_rain_gap_h, 0),
          "max_rain_gap_h must be a nonnegative number of hours, or NULL")
   .check(isTRUE(foot) || isFALSE(foot), "foot must be TRUE or FALSE")
+  .check(isTRUE(join_rain) || isFALSE(join_rain), "join_rain must be TRUE or FALSE")
   .check(is.null(recession) || .scalar(recession, 0, 1),
          "recession must lie between 0 and 1, or be NULL for the published flow windows")
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
   columns <- c("rain_start", "rain_end", "flow_start", "flow_end")
   if (.engine_wanted()) {
     found <- tryCatch(
-      find_events_engine(as.double(rain), as.double(flow), dt, rain_min, h_max),
+      find_events_engine(as.double(rain), as.double(flow), dt, rain_min, h_max, join_rain),
       error = function(e) {
         # The core refuses a record whose rain or flow does not vary; say so as R does.
         .check(FALSE, conditionMessage(e))
@@ -226,7 +236,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     intensity <- .zero_missing(rain) / dt
     h <- response$response_steps
     fl <- .event_fluctuations(intensity, flow, h, rain_min)
-    rows <- .dmca_esr(intensity, fl$rain, fl$flow, h, rain_min)
+    rows <- .dmca_esr(intensity, fl$rain, fl$flow, h, rain_min, join_rain)
   }
   if (independent) {
     rows <- .independent_rows(rows, flow, dt, response$response_h, separation, trough)
@@ -251,6 +261,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   attr(out, "independent") <- independent
   attr(out, "max_rain_gap_h") <- max_rain_gap_h
   attr(out, "recession") <- recession
+  attr(out, "join_rain") <- join_rain
   out
 }
 
@@ -436,7 +447,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
 
 # The ten steps of DMCA-ESR on row numbers. Returns a matrix of rain_start, rain_end,
 # flow_start and flow_end, one row per event.
-.dmca_esr <- function(rain, fr, ff, h, rain_min) {
+.dmca_esr <- function(rain, fr, ff, h, rain_min, join_rain = TRUE) {
   n <- length(rain)
   cores <- .event_cores(fr * ff)
   bc <- cores$begin
@@ -451,11 +462,32 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   rain_quiet_before <- vapply(bc, function(b) b > 2L && all(fr[b - 2:1] == 0), logical(1))
   er <- .rain_ends(rain, bc, ec, rain_quiet_after, rain_min)
   br <- .rain_starts(rain, bc, er, rain_quiet_before, rain_min)
+  if (join_rain) {
+    group <- .touching_rain(rain, br, er, rain_min)
+    joined <- as.vector(table(group)) > 1L
+    first <- !duplicated(group)
+    last <- !duplicated(group, fromLast = TRUE)
+    bc <- bc[first]
+    br <- br[first]
+    rain_quiet_before <- rain_quiet_before[first]
+    ec <- ec[last]
+    er <- er[last]
+    rain_quiet_after <- rain_quiet_after[last]
+  }
   # Step 6: a rain event must start no later than it ends, and be bounded by dry steps.
   ok <- br <= er & br > 1L & er < n
   ok[ok] <- rain[br[ok] - 1L] <= rain_min & rain[er[ok] + 1L] <= rain_min
   br[!ok] <- NA_integer_
   er[!ok] <- NA_integer_
+  if (join_rain) {
+    into <- .rising_into(ff, n, br, er, rain_quiet_after, joined, h)
+    from <- which(!is.na(into))
+    ec[from] <- ec[into[from]]
+    er[from] <- er[into[from]]
+    rain_quiet_after[from] <- rain_quiet_after[into[from]]
+    br[into[from]] <- NA_integer_
+    er[into[from]] <- NA_integer_
+  }
   ef <- .flow_ends(ff, n, bc, ec, br, er, rain_quiet_after, h)
   bf <- .flow_starts(ff, bc, br, ef, rain_quiet_before)
   # Step 9: a flow window must end after it starts, start on a rising (negative) fluctuation
@@ -528,6 +560,36 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     previous <- if (g > 1L) er[g - 1L] else 0L
     .walk(b, -1L, function(i) i > 1L && rain[i] > rain_min && i > previous) + 1L
   }, integer(1))
+}
+
+# Numbers the rain events so that events that touch, with rain above rain_min on both sides of
+# the join, share a number. Step 6 would drop them all: none has a dry step on both sides.
+.touching_rain <- function(rain, br, er, rain_min) {
+  k <- length(br)
+  if (k < 2L) return(seq_len(k))
+  valid <- br <= er
+  b <- br[-1L]
+  touches <- valid[-1L] & valid[-k] & b == er[-k] + 1L
+  touches[touches] <- rain[b[touches]] > rain_min & rain[b[touches] - 1L] > rain_min
+  cumsum(c(TRUE, !touches))
+}
+
+# For each event, the joined event that starts while its flow is still rising, or NA. Step 9 would
+# drop the first of the two, since its flow window would end on the rise, and its rain would be
+# lost from the flood. They become one event instead.
+.rising_into <- function(ff, n, br, er, quiet, joined, h) {
+  into <- rep(NA_integer_, length(br))
+  valid <- which(!is.na(br))
+  for (i in seq_len(max(length(valid) - 1L, 0L))) {
+    g <- valid[i]
+    later <- valid[i + 1L]
+    if (g %in% into || !quiet[g] || !joined[later]) next
+    limit <- br[later] + h
+    if (.walk(er[g], 1L, function(k) k + 1L < n && ff[k] <= 0 && k < limit) >= limit) {
+      into[g] <- later
+    }
+  }
+  into
 }
 
 # Step 7: the end of each flow event. Core ended on quiet rain: from the rain's end, through

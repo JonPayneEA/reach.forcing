@@ -11,6 +11,7 @@ Three records with their events, copied from `reach.hydro`, which generates them
 | `<case>_events_rho.csv` | The DMCA correlation curve |
 | `<case>_events_baseflow.csv` | The baseflow line |
 
-The windows are the published ones: `independent = FALSE`, `recession = NULL`, `foot = FALSE`.
+The windows are the published ones: `independent = FALSE`, `recession = NULL`, `foot = FALSE`,
+`join_rain = FALSE`.
 `tests/testthat/test-events.R` checks them from R, in C and in the R reference version.
 `tools/events_example.py` checks the hourly case from Python.

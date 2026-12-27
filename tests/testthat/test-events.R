@@ -196,6 +196,89 @@ test_that(".trim_rain_gaps keeps the burst with the most rain, from its first to
   expect_equal(unname(dry[1, c("rain_start", "rain_end")]), c(1L, 16L))
 })
 
+# ---- Rain that never quite stops --------------------------------------------------------------
+
+# Two storms, three hours each, with 0.3 mm/h of drizzle for the 40 hours between them, on a
+# slowly receding baseflow. The
+# drizzle is steady and longer than the averaging window, so its fluctuations are zero and
+# DMCA-ESR cuts there, but it is above rain_min (0.2), so neither side has a dry step at the cut.
+drizzle_between_storms <- function() {
+  rain <- numeric(400)
+  rain[100:102] <- c(4, 8, 4)
+  rain[103:142] <- 0.3
+  rain[143:145] <- c(5, 10, 5)
+  list(rain = rain, flow = 0.5 * exp(-seq_len(400) / 3000) + respond(rain, triangle(6)))
+}
+
+# Guards: a flood whose rain eases but never stops is found (it used to be dropped)
+test_that("rain events that touch are joined, not dropped", {
+  d <- drizzle_between_storms()
+  for (engine in c("auto", "r")) {
+    old <- options(reach.forcing.engine = engine)
+    published <- find_events(d$rain, d$flow, dt = 1, max_response_h = 30, join_rain = FALSE)
+    joined <- find_events(d$rain, d$flow, dt = 1, max_response_h = 30)
+    options(old)
+    expect_equal(nrow(published), 0, label = engine)
+    expect_equal(nrow(joined), 1, label = engine)
+    expect_equal(c(joined$rain_start, joined$rain_end), c(100, 145), label = engine)
+    # 16 mm, then 40 hours of 0.3 mm, then 20 mm
+    expect_equal(joined$rain_mm, 16 + 12 + 20, label = engine)
+    # The larger storm is centred on step 144, and the response peaks 6 steps after its rain
+    expect_equal(joined$peak_row, 150, label = engine)
+    expect_true(attr(joined, "join_rain"), label = engine)
+  }
+  expect_error(find_events(d$rain, d$flow, join_rain = NA), "join_rain")
+})
+
+# Guards: only events that meet with rain above rain_min on both sides are joined
+test_that(".touching_rain joins only across falling rain", {
+  rain <- c(0, 2, 2, 2, 2, 0, 3, 0.1, 3, 0)
+  # Steps 2-3 meet 4-5 in rain; 7 and 9 are apart by a step below rain_min
+  expect_equal(.touching_rain(rain, c(2L, 4L, 7L, 9L), c(3L, 5L, 7L, 9L), 0.2), c(1, 1, 2, 3))
+  # Steps 7 and 8 meet, but step 8 is below rain_min
+  expect_equal(.touching_rain(rain, c(7L, 8L), c(7L, 9L), 0.2), c(1, 2))
+  # An event that starts after it ends joins nothing
+  expect_equal(.touching_rain(rain, c(2L, 4L), c(3L, 3L), 0.2), c(1, 2))
+  expect_equal(.touching_rain(rain, 2L, 3L, 0.2), 1)
+})
+
+# Guards: an event still rising as a joined event begins to respond becomes part of it
+test_that(".rising_into joins an event to the joined event it runs into", {
+  # Flow rises to step 9 (negative fluctuations) and falls after it. The second event starts at
+  # step 6 and, with a response time of 2, begins to respond at step 8.
+  ff <- c(rep(-1, 9), rep(1, 6))
+  into <- function(joined, ff) .rising_into(ff, 15L, c(2L, 6L), c(3L, 7L), c(TRUE, TRUE), joined, 2)
+  expect_equal(into(c(FALSE, TRUE), ff), c(2L, NA))
+  # Not joined when the next event is an ordinary one, or when the flow has turned by step 5
+  expect_equal(into(c(FALSE, FALSE), ff), c(NA_integer_, NA))
+  expect_equal(into(c(FALSE, TRUE), c(rep(-1, 4), rep(1, 11))), c(NA_integer_, NA))
+})
+
+# Guards: joining loses nothing the published method finds, and both engines join alike
+test_that("every published event keeps its rain when rain events are joined", {
+  set.seed(4)
+  n <- 20000
+  wet <- stats::filter(stats::rnorm(n), 0.9, method = "recursive")
+  rain <- round(pmax(as.numeric(wet) - 1, 0) * 0.6, 2)
+  flow <- 1 + respond(rain, triangle(5))
+  windows <- c("rain_start", "rain_end", "flow_start", "flow_end")
+  run <- function(join_rain) {
+    find_events(rain, flow, max_response_h = 40, independent = FALSE, recession = NULL,
+                foot = FALSE, join_rain = join_rain)[windows]
+  }
+  published <- run(FALSE)
+  joined <- run(TRUE)
+  expect_gt(nrow(joined), nrow(published))
+  held <- vapply(seq_len(nrow(published)), function(i) {
+    any(joined$rain_start <= published$rain_start[i] & joined$rain_end >= published$rain_end[i])
+  }, logical(1))
+  expect_true(all(held))
+  old <- options(reach.forcing.engine = "r")
+  on.exit(options(old), add = TRUE)
+  expect_identical(as.matrix(run(TRUE)), as.matrix(joined))
+  expect_identical(as.matrix(run(FALSE)), as.matrix(published))
+})
+
 # Guards: the C core and the R reference find the same events and totals, on a record with gaps,
 # where rounding in the running sums decides which steps are quiet
 test_that("the C core matches the R reference event for event", {
@@ -232,7 +315,8 @@ test_that("both engines reproduce the golden files", {
       old <- options(reach.forcing.engine = engine)
       ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                         max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
-                        independent = FALSE, recession = NULL, foot = FALSE)
+                        independent = FALSE, recession = NULL, foot = FALSE,
+                        join_rain = FALSE)
       options(old)
       label <- paste(ec$case, engine)
       for (p in c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")) {

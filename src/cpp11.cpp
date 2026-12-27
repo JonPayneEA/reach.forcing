@@ -13,10 +13,10 @@ extern "C" SEXP _reach_forcing_dmca_rho(SEXP rain, SEXP flow, SEXP h_max) {
   END_CPP11
 }
 // events.cpp
-cpp11::list find_events_engine(doubles rain, doubles flow, double dt, double rain_min, int h_max);
-extern "C" SEXP _reach_forcing_find_events_engine(SEXP rain, SEXP flow, SEXP dt, SEXP rain_min, SEXP h_max) {
+cpp11::list find_events_engine(doubles rain, doubles flow, double dt, double rain_min, int h_max, bool join_rain);
+extern "C" SEXP _reach_forcing_find_events_engine(SEXP rain, SEXP flow, SEXP dt, SEXP rain_min, SEXP h_max, SEXP join_rain) {
   BEGIN_CPP11
-    return cpp11::as_sexp(find_events_engine(cpp11::as_cpp<cpp11::decay_t<doubles>>(rain), cpp11::as_cpp<cpp11::decay_t<doubles>>(flow), cpp11::as_cpp<cpp11::decay_t<double>>(dt), cpp11::as_cpp<cpp11::decay_t<double>>(rain_min), cpp11::as_cpp<cpp11::decay_t<int>>(h_max)));
+    return cpp11::as_sexp(find_events_engine(cpp11::as_cpp<cpp11::decay_t<doubles>>(rain), cpp11::as_cpp<cpp11::decay_t<doubles>>(flow), cpp11::as_cpp<cpp11::decay_t<double>>(dt), cpp11::as_cpp<cpp11::decay_t<double>>(rain_min), cpp11::as_cpp<cpp11::decay_t<int>>(h_max), cpp11::as_cpp<cpp11::decay_t<bool>>(join_rain)));
   END_CPP11
 }
 // events.cpp
@@ -31,7 +31,7 @@ extern "C" {
 static const R_CallMethodDef CallEntries[] = {
     {"_reach_forcing_dmca_rho",             (DL_FUNC) &_reach_forcing_dmca_rho,             3},
     {"_reach_forcing_event_summary_engine", (DL_FUNC) &_reach_forcing_event_summary_engine, 5},
-    {"_reach_forcing_find_events_engine",   (DL_FUNC) &_reach_forcing_find_events_engine,   5},
+    {"_reach_forcing_find_events_engine",   (DL_FUNC) &_reach_forcing_find_events_engine,   6},
     {NULL, NULL, 0}
 };
 }

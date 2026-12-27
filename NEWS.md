@@ -1,3 +1,13 @@
+# reach.forcing 0.8.0
+
+- **`find_events()` no longer loses floods whose rain eases but never stops.** The published
+  method can cut one long spell of rain into two events with no dry step between them, and then
+  drops both. The new `join_rain` argument, on by default, joins them first, along with an event
+  before them whose flow is still rising when theirs begins to respond. Every event found before
+  is still found, with all its rain. Some gain rain, so their runoff ratios fall.
+- `join_rain = FALSE` keeps the published behaviour. The C function `rf_find_events()` takes the
+  same choice as a new argument after `h_max`.
+
 # reach.forcing 0.7.0
 
 - **Water years start at 09:00 GMT on 1 October, as the hydrometric day does.** They started at

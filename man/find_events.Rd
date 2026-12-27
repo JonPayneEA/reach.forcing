@@ -17,7 +17,8 @@ find_events(
   trough = 2/3,
   recession = 0.1,
   max_rain_gap_h = NULL,
-  foot = TRUE
+  foot = TRUE,
+  join_rain = TRUE
 )
 }
 \arguments{
@@ -47,7 +48,7 @@ by the rule used for UK peaks-over-threshold series: at least \code{separation} 
 apart, with the flow between them falling below \code{trough} times the smaller peak; events
 whose flow windows overlap are always one flood. Merged events span all their parts, and
 their rain, peak and volumes are worked out afresh. This is the default. \code{FALSE} gives
-the published method's events unchanged, an event per burst of rain.}
+an event per burst of rain.}
 
 \item{separation, trough}{The independence rule: the least gap between peaks, in response
 times, and the share of the smaller peak the flow must fall below between them.}
@@ -77,6 +78,14 @@ peak, and the rise falls outside the event. With \code{TRUE} (the default) the s
 while the flow keeps falling going back, to the lowest flow before it climbs again (a climb of
 more than 5 per cent over the lowest so far ends the walk), without running into the previous
 event or back by more than \code{max_response_h}. \code{FALSE} leaves the published windows as they are.}
+
+\item{join_rain}{Join rain events that touch while rain is still falling above \code{rain_min}.
+DMCA-ESR can cut one long spell of rain into two events with no dry step between them, and
+then drops both, because an event must have a dry step on each side; the flood they caused is
+lost. With \code{TRUE} (the default) the two are one event before that rule is applied, along with
+the event before them if its flow is still rising when theirs begins to respond. \code{FALSE}
+follows the published method. For its events unchanged, also set \code{independent = FALSE},
+\code{recession = NULL} and \code{foot = FALSE}.}
 }
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
@@ -107,22 +116,24 @@ either is zero end it.
 \code{rain_min} delimits it), then to where the flow starts to rise and finishes receding
 (from the signs of the flow fluctuations, which are negative before the centre of mass
 and positive after it).
+\item Join rain events that touch with rain still falling, unless \code{join_rain = FALSE}.
 \item Discard events with no dry spell around their rain, or whose flow window does not start
 before the flow's centre of mass and end after it; merge events that overlap.
 }
 
 This is an independent implementation from the published description and its reference
-code. One detail differs: overlapping events merge into one spanning all of them, where the
-reference code takes the end of the last. Rain windows that would run off either end of the
-record are discarded.
+code. Two details differ. Rain events that touch are joined (see \code{join_rain}). And overlapping
+events merge into one spanning all of them, where the reference code takes the end of the last.
+Rain windows that would run off either end of the record are discarded.
 
 It was checked against the authors' reference code
 (\url{https://github.com/giuliagiani/DMCA-ESR}), run in Octave, on three synthetic records:
 two years of hourly data from a fast and a slow catchment, and ten years of daily data. The
-response times and all 663 event windows were identical. None of those records had
-overlapping events, so the one deliberate difference above was not exercised.
+response times and all 663 event windows were identical, with the published behaviour that
+\code{join_rain = FALSE} keeps. None of those records had overlapping events, so the merging above
+was not exercised.
 
-The work is done by the C core (\code{pdm_find_events()} and \code{pdm_event_summary()} in
+The work is done by the C core (\code{rf_find_events()} and \code{rf_event_summary()} in
 \code{src/events_core.h}), which other languages can call directly; \code{options(reach.forcing.engine = "r")}
 runs the R reference implementation instead.
 }
