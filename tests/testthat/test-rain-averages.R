@@ -22,14 +22,28 @@ test_that("the weighted average, renormalised over the gauges reporting", {
 # Guards: the cells inside the boundary and the gauge nearest each
 test_that("the cell grid", {
   square <- data.frame(x = c(0, 4000, 4000, 0), y = c(0, 0, 4000, 4000))
-  # The cells inside have centres at 0, 1000, 2000 and 3000 each way. Gauges at x = 500 and
-  # 2500: the columns at 0 and 1000 lie 500 m from the first, those at 2000 and 3000 500 m
-  # from the second: half the 16 cells each.
+  # The cells inside have centres at 500, 1500, 2500 and 3500 each way. Halfway between the
+  # gauges is x = 1500, a tie, which goes to the first: half the 16 cells each.
   gauges <- data.frame(x = c(500, 2500), y = c(1500, 1500))
   g <- .rain_cell_grid(square, gauges, spacing = 1000)
-  expect_equal(g$cells_x, seq(-1000, 5000, by = 1000))
+  expect_equal(g$cells_x, seq(-500, 4500, by = 1000))
   expect_equal(tabulate(g$nearest), c(8L, 8L))
   expect_identical(sum(g$mask), length(g$nearest))
+})
+
+# Guards: a grid that starts on the western and southern edges, so leans to those sides
+test_that("the cell grid leans to no side", {
+  gauges <- data.frame(x = 0, y = 0)
+  # Whole cells or not, the centres inside average to the rectangle's own centre.
+  for (width in c(4000, 4300)) {
+    b <- data.frame(x = c(0, width, width, 0), y = c(0, 0, 3000, 3000))
+    g <- .rain_cell_grid(b, gauges, spacing = 1000)
+    expect_equal(mean(g$cells_x[g$inside_cells[, 1]]), width / 2)
+    expect_equal(mean(g$cells_y[g$inside_cells[, 2]]), 1500)
+  }
+  # 4 km by 3 km is 12 cells of 1 km2, so the cells inside add up to the area.
+  b <- data.frame(x = c(0, 4000, 4000, 0), y = c(0, 0, 3000, 3000))
+  expect_identical(sum(.rain_cell_grid(b, gauges, 1000)$mask), 12L)
 })
 
 # Guards: the weights compare_rain() works out are the exact shares, in the gauges' order

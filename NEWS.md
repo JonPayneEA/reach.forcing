@@ -1,3 +1,10 @@
+# reach.forcing 0.5.1
+
+- **The averaging grid is centred on the catchment.** It started on the boundary's western and
+  southern edges, so on a straight-sided boundary it leaned towards those sides. The gridded
+  averages of `compare_rain()` (inverse distance, multiquadric, kriging) change a little. The
+  Thiessen average does not: its weights are exact.
+
 # reach.forcing 0.5.0
 
 - **`reach.basin` works out gauge weights, and this package applies them.** `gauge_weights()` is
