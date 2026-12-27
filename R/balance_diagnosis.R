@@ -378,19 +378,6 @@ fc_range <- function(diagnosis) {
       sprintf("%.3f to %.3f", water_r[1], water_r[2])), TRUE)
 }
 
-
-# How many of a record check's assessed periods fit no rating in the export (departing from
-# every known rating for more than its known_fit_share of their steps, 0.05 by default); NA
-# when the export was not given. A summary made already carries its own count.
-.unknown_periods <- function(rc) {
-  if (inherits(rc, "pdm_record_summary")) return(rc$unknown_periods)
-  if (is.null(rc$periods$known_departing_share)) return(NA_integer_)
-  fit_share <- rc$settings$known_fit_share
-  if (is.null(fit_share)) fit_share <- 0.05
-  p <- rc$periods[rc$periods$assessed %in% TRUE, , drop = FALSE]
-  sum(!(p$known_departing_share <= fit_share), na.rm = TRUE)
-}
-
 .diagnosis_floods <- function(floods, rain, time, top_flow) {
   if (!nrow(floods)) {
     return(data.frame(peak_time = time[0], peak_flow = numeric(0), rain_mm = numeric(0),

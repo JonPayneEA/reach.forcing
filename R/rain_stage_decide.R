@@ -185,8 +185,7 @@
 
   say("Where the balance fails")
   # The plots of this section are drawn afresh, or not at all: none is left from an earlier run.
-  unlink(.rain_out(output_folder, c("record_curves.png", "balance_years.png",
-                                    "flood_ratio_vs_rain.png", "candidate_band.png")))
+  unlink(.rain_out(output_folder, c("balance_years.png", "flood_ratio_vs_rain.png")))
   # The balance is worked out for the series recommended first. The rain's spread is taken over
   # the catchment averages, not the single gauges, which differ from each other for good reason.
   reference_rain <- recommended$series[1]
