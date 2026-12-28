@@ -1,3 +1,8 @@
+# reach.forcing 0.10.1
+
+- Reads its files as the series classes now in `reach.utils`, which 0.10.0 or later is needed for.
+  Results are unchanged.
+
 # reach.forcing 0.10.0
 
 - **Events, the water balance and the flow's quality flags now draw without `reach.hydro`.** Their

@@ -204,9 +204,9 @@
   if (length(missing_files)) {
     stop("Cannot find ", toString(here(missing_files)), ".", call. = FALSE)
   }
-  raw <- c(list(flow = read_hydro_series(here(flow_file)),
-                pe = read_hydro_series(here(pet_file))),
-           lapply(inputs, function(f) read_hydro_series(here(f))))
+  raw <- c(list(flow = read_hydro_series(here(flow_file), parameter = "flow"),
+                pe = read_hydro_series(here(pet_file), parameter = "pe")),
+           lapply(inputs, function(f) read_hydro_series(here(f), parameter = "rainfall")))
   from_t <- as.POSIXct(period_from, tz = "UTC")
   to_t <- as.POSIXct(period_to, tz = "UTC")
   if (is.na(from_t) || is.na(to_t) || from_t >= to_t) {
@@ -214,7 +214,8 @@
          call. = FALSE)
   }
   for (n in names(raw)) {
-    span <- range(raw[[n]]$time[is.finite(raw[[n]]$value)])
+    readings <- raw[[n]]@readings
+    span <- range(readings$dateTime[is.finite(readings$value)])
     if (span[1] > from_t + 86400 || span[2] < to_t - 2 * 86400) {
       warning(sprintf(paste("%s covers %s to %s only, not the whole period %s to %s: the rest",
                             "is gaps.%s"),
@@ -255,15 +256,15 @@
 # share of the record they cover), against its cell's long-term average. Under 70% of the
 # record is too little to trust: that gauge keeps a factor of 1, with a warning. "relative"
 # divides each factor by their median, so the network keeps its level; "absolute" leaves them.
-# `raw` holds each gauge's whole file (time, value), by name.
+# `raw` holds each gauge's whole file, a series, by name.
 .rain_lta_corrections <- function(raw, gauge_names, lta_gauges, correction_from, correction_to,
                                   lta_correction) {
   c_from <- as.POSIXct(correction_from, tz = "UTC")
   c_to <- as.POSIXct(correction_to, tz = "UTC")
   corrections <- do.call(rbind, lapply(gauge_names, function(n) {
-    d <- raw[[n]]
-    k <- d$time >= c_from & d$time < c_to & is.finite(d$value)
-    step_h <- stats::median(as.numeric(diff(d$time), units = "hours"))
+    d <- raw[[n]]@readings
+    k <- d$dateTime >= c_from & d$dateTime < c_to & is.finite(d$value)
+    step_h <- stats::median(as.numeric(diff(d$dateTime), units = "hours"))
     cover <- sum(k) * step_h / as.numeric(difftime(c_to, c_from, units = "hours"))
     # 8766 hours: a year of 365.25 days.
     mean_year <- if (cover > 0) sum(d$value[k]) / (sum(k) * step_h / 8766) else NA_real_
