@@ -61,9 +61,10 @@
   # Where the flow's quality codes fall, by flow band and by water year: read, never set, as
   # quality control belongs to reach.io. Flags gathered at the peaks matter most, as the
   # peaks are what a flood model is fitted to.
-  flow_codes <- attr(raw$flow, "quality")
-  flow_qc <- flow_quality(grid$time, flow,
-                          if (!is.null(flow_codes)) flow_codes[match(grid$time, raw$flow$time)])
+  measured <- raw$flow@readings
+  flow_qc <- flow_quality(grid$time, flow, if ("quality" %in% names(measured)) {
+    measured$quality[match(grid$time, measured$dateTime)]
+  })
   if (!is.null(flow_qc$by_band)) {
     data.table::fwrite(flow_qc$by_band, .rain_out(output_folder, "flow_quality_by_band.csv"))
     data.table::fwrite(flow_qc$by_year, .rain_out(output_folder, "flow_quality_by_year.csv"))
@@ -77,7 +78,7 @@
     if (!file.exists(here(temperature_file))) {
       stop("Cannot find the temperature file ", here(temperature_file), ".", call. = FALSE)
     }
-    temperature_series <- read_hydro_series(here(temperature_file))
+    temperature <- read_hydro_series(here(temperature_file), parameter = "temperature")@readings
     # The latitude, near enough for the radiation term: British National Grid's true origin is at
     # 49 deg N, 100 km south of its false origin, and a degree of latitude is about 111.2 km.
     site_latitude <- if (!is.null(latitude)) {
@@ -89,7 +90,7 @@
       stop("The PET check needs the latitude: set latitude in the settings, or give the ",
            "catchment boundary.", call. = FALSE)
     }
-    pet_qc <- pet_check(grid$time, pe, temperature_series$time, temperature_series$value,
+    pet_qc <- pet_check(grid$time, pe, temperature$dateTime, temperature$value,
                         latitude = site_latitude)
     if (!is.null(pet_qc$monthly)) {
       data.table::fwrite(pet_qc$monthly, .rain_out(output_folder, "pet_check_by_month.csv"))

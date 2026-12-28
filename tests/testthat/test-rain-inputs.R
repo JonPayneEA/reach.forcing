@@ -155,8 +155,10 @@ test_that("the gauges corrected to the long-term average", {
   # record, under 70%: left at 1, with a warning.
   g3 <- rep(1, 8766)
   g3[1:4383] <- NA
-  raw <- list(g1 = data.frame(time = time, value = 1), g2 = data.frame(time = time, value = 0.5),
-              g3 = data.frame(time = time, value = g3))
+  gauge <- function(value) {
+    reach.utils::hydro_series(data.frame(dateTime = time, value = value), "rainfall")
+  }
+  raw <- list(g1 = gauge(1), g2 = gauge(0.5), g3 = gauge(g3))
   lta <- c(g1 = 10000, g2 = 4383, g3 = 9000)
   expect_warning(a <- .rain_lta_corrections(raw, names(raw), lta, "2010-01-01",
                                             time[8766] + 3600, "absolute"),
