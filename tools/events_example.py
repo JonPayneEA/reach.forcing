@@ -25,8 +25,8 @@ c_int64_p = ctypes.POINTER(ctypes.c_int64)
 lib.rf_find_events.restype = ctypes.c_int32
 lib.rf_find_events.argtypes = [
     c_double_p, c_double_p, ctypes.c_int64, ctypes.c_double, ctypes.c_double, ctypes.c_int32,
-    ctypes.c_int32, ctypes.POINTER(ctypes.c_int32), c_double_p, ctypes.c_int64, c_int64_p, c_int64_p,
-    ctypes.c_char_p, ctypes.c_int64,
+    ctypes.c_int32, ctypes.c_int32, ctypes.POINTER(ctypes.c_int32), c_double_p, ctypes.c_int64,
+    c_int64_p, c_int64_p, ctypes.c_char_p, ctypes.c_int64,
 ]
 
 
@@ -47,7 +47,7 @@ count = ctypes.c_int64(0)
 steps = ctypes.c_int32(0)
 message = ctypes.create_string_buffer(256)
 code = lib.rf_find_events(rain, flow, n, float(case["dt"]), float(case["rain_min"]),
-                           int(float(case["h_max"])), 0, ctypes.byref(steps), None, capacity,
+                           int(float(case["h_max"])), 0, 0, ctypes.byref(steps), None, capacity,
                            ctypes.byref(count), events, message, len(message))
 if code != 0:
     sys.exit("rf_find_events failed: " + message.value.decode())

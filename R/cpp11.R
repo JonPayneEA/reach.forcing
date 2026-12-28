@@ -4,8 +4,8 @@ dmca_rho <- function(rain, flow, h_max) {
   .Call(`_reach_forcing_dmca_rho`, rain, flow, h_max)
 }
 
-find_events_engine <- function(rain, flow, dt, rain_min, h_max, join_rain) {
-  .Call(`_reach_forcing_find_events_engine`, rain, flow, dt, rain_min, h_max, join_rain)
+find_events_engine <- function(rain, flow, dt, rain_min, h_max, join_rain, same_step) {
+  .Call(`_reach_forcing_find_events_engine`, rain, flow, dt, rain_min, h_max, join_rain, same_step)
 }
 
 event_summary_engine <- function(rain, flow, dt, area_km2, events) {

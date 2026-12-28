@@ -1,3 +1,15 @@
+# reach.forcing 0.11.0
+
+- **`find_events()` finds floods that rise on the same step as their rain.** That is common in
+  daily data. The published method starts the flow window at the next rise, after the peak, or
+  drops the event. The new `same_step` argument, on by default, starts it at the foot of the rise,
+  one step before the rain. `same_step = FALSE` follows the published method.
+- **An event still rising when the next one begins to respond joins it.** It used to be dropped, with
+  its rain and any flood within it, unless the next event had itself been joined. `join_rain = FALSE`
+  still turns this off.
+- More rain is now inside an event, so some runoff ratios fall.
+- The C function `rf_find_events()` takes `same_step` as a new argument after `join_rain`.
+
 # reach.forcing 0.10.1
 
 - Reads its files as the series classes now in `reach.utils`, which 0.10.0 or later is needed for.
