@@ -18,7 +18,8 @@ find_events(
   recession = 0.1,
   max_rain_gap_h = NULL,
   foot = TRUE,
-  join_rain = TRUE
+  join_rain = TRUE,
+  same_step = TRUE
 )
 }
 \arguments{
@@ -82,10 +83,17 @@ event or back by more than \code{max_response_h}. \code{FALSE} leaves the publis
 \item{join_rain}{Join rain events that touch while rain is still falling above \code{rain_min}.
 DMCA-ESR can cut one long spell of rain into two events with no dry step between them, and
 then drops both, because an event must have a dry step on each side; the flood they caused is
-lost. With \code{TRUE} (the default) the two are one event before that rule is applied, along with
-the event before them if its flow is still rising when theirs begins to respond. \code{FALSE}
-follows the published method. For its events unchanged, also set \code{independent = FALSE},
+lost. With \code{TRUE} (the default) the two are one event before that rule is applied. So are an
+event and the next when its flow is still rising as the next begins to respond: the published
+method drops the first, with its rain and any flood within it. \code{FALSE} follows the published
+method. For its events unchanged, also set \code{same_step = FALSE}, \code{independent = FALSE},
 \code{recession = NULL} and \code{foot = FALSE}.}
+
+\item{same_step}{Start the flow window at the foot of the rise when the flow rises within the
+step its rain starts in, as it often does in daily data. That foot is one step before the
+rain. DMCA-ESR looks for a rise only from the rain's first step on, so it starts such a window
+at the next rise, after the peak, or drops the event. With \code{TRUE} (the default) the peak is
+inside the window. \code{FALSE} follows the published method.}
 }
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
@@ -116,13 +124,15 @@ either is zero end it.
 \code{rain_min} delimits it), then to where the flow starts to rise and finishes receding
 (from the signs of the flow fluctuations, which are negative before the centre of mass
 and positive after it).
-\item Join rain events that touch with rain still falling, unless \code{join_rain = FALSE}.
+\item Join rain events that touch with rain still falling, and an event still rising into the next,
+unless \code{join_rain = FALSE}.
 \item Discard events with no dry spell around their rain, or whose flow window does not start
 before the flow's centre of mass and end after it; merge events that overlap.
 }
 
 This is an independent implementation from the published description and its reference
-code. Two details differ. Rain events that touch are joined (see \code{join_rain}). And overlapping
+code. Three details differ. Rain events are joined (see \code{join_rain}), and flow that rises within
+the step its rain falls in has its flow window start there (see \code{same_step}). And overlapping
 events merge into one spanning all of them, where the reference code takes the end of the last.
 Rain windows that would run off either end of the record are discarded.
 
@@ -130,7 +140,7 @@ It was checked against the authors' reference code
 (\url{https://github.com/giuliagiani/DMCA-ESR}), run in Octave, on three synthetic records:
 two years of hourly data from a fast and a slow catchment, and ten years of daily data. The
 response times and all 663 event windows were identical, with the published behaviour that
-\code{join_rain = FALSE} keeps. None of those records had overlapping events, so the merging above
+\code{join_rain = FALSE} and \code{same_step = FALSE} keep. None of those records had overlapping events, so the merging above
 was not exercised.
 
 The work is done by the C core (\code{rf_find_events()} and \code{rf_event_summary()} in

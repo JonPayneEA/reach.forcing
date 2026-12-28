@@ -46,7 +46,11 @@ int32_t rf_dmca_rho(const double* rain, const double* flow, int64_t n,
                    suggest 0.2 mm/h at an hourly step, times dt^-0.5 at other steps).
    h_max:          longest response searched, in steps; 1 <= h_max <= (n - 2) / 2.
    join_rain:      0 for the published method, which drops both of two rain events with no dry
-                   step between them; anything else joins them into one.
+                   step between them, and an event whose flow is still rising when the next one
+                   begins to respond; anything else joins them into one.
+   same_step:      0 for the published method, which starts the flow window at the next rise when
+                   the flow rises within the step the rain starts in; anything else starts it one
+                   step before the rain, at the foot of that rise.
    response_steps: written: the response time, in steps.
    rho:            null, or h_max values written: the correlation curve.
    capacity:       rows available in events. n / 2 + 1 always suffices; with fewer, and more
@@ -55,8 +59,8 @@ int32_t rf_dmca_rho(const double* rain, const double* flow, int64_t n,
    events:         capacity x 4 values, row-major: rain_start, rain_end, flow_start, flow_end. */
 int32_t rf_find_events(const double* rain, const double* flow, int64_t n,
                                      double dt, double rain_min, int32_t h_max,
-                                     int32_t join_rain, int32_t* response_steps, double* rho,
-                                     int64_t capacity,
+                                     int32_t join_rain, int32_t same_step,
+                                     int32_t* response_steps, double* rho, int64_t capacity,
                                      int64_t* n_events, int64_t* events, char* message,
                                      int64_t message_length);
 

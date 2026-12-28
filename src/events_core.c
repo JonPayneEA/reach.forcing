@@ -174,7 +174,7 @@ static int64_t rain_start(const double* rain, int64_t n, const int64_t* bc, cons
    would drop them all, as none has a dry step on both sides. Rewrites the cores and their rain
    windows in place and returns how many are left. */
 static int64_t join_touching(const double* rain, double rain_min, int64_t* bc, int64_t* ec,
-                             int64_t k, int64_t* br, int64_t* er, int64_t* joined) {
+                             int64_t k, int64_t* br, int64_t* er) {
   int64_t g, m = 0;
   for (g = 1; g <= k; g++) {
     int64_t b = AT(br, g), e = AT(er, g);
@@ -182,7 +182,6 @@ static int64_t join_touching(const double* rain, double rain_min, int64_t* bc, i
         AT(rain, b) > rain_min && AT(rain, b - 1) > rain_min) {
       AT(ec, m) = AT(ec, g);
       AT(er, m) = e;
-      AT(joined, m) = 1;
       continue;
     }
     m++;
@@ -190,15 +189,14 @@ static int64_t join_touching(const double* rain, double rain_min, int64_t* bc, i
     AT(ec, m) = AT(ec, g);
     AT(br, m) = b;
     AT(er, m) = e;
-    AT(joined, m) = 0;
   }
   return m;
 }
 
-/* Joins an event to the joined event after it when its flow is still rising as that one begins to
-   respond. Step 9 would drop the first, and its rain would be lost from the flood. */
+/* Joins an event to the one after it when its flow is still rising as that one begins to
+   respond. Step 9 would drop the first: its rain would be lost, and any flood within it. */
 static void join_rising(const double* fr, const double* ff, int64_t n, int64_t h, int64_t* ec,
-                        int64_t k, int64_t* br, int64_t* er, const int64_t* joined) {
+                        int64_t k, int64_t* br, int64_t* er) {
   int64_t g, later, f, limit;
   for (g = 1; g <= k; g++) {
     int64_t e = AT(ec, g);
@@ -206,7 +204,7 @@ static void join_rising(const double* fr, const double* ff, int64_t n, int64_t h
     if (!(e + 2 < n && AT(fr, e + 1) == 0 && AT(fr, e + 2) == 0)) continue;
     later = g + 1;
     while (later <= k && AT(br, later) == 0) later++;
-    if (later > k || !AT(joined, later)) continue;
+    if (later > k) continue;
     limit = AT(br, later) + h;
     f = AT(er, g);
     while (f + 1 < n && AT(ff, f) <= 0 && f < limit) f++;
@@ -219,12 +217,25 @@ static void join_rising(const double* fr, const double* ff, int64_t n, int64_t h
   }
 }
 
+/* Whether no rain fluctuates in the two steps before a core, which starts at b. */
+static int quiet_before(const double* fr, int64_t b) {
+  return b > 2 && AT(fr, b - 2) == 0 && AT(fr, b - 1) == 0;
+}
+
+/* Whether an event's flow window starts one step before its rain: its core follows quiet rain and
+   the flow rises within the step the rain starts in, so that the flow fluctuation is already
+   positive there, and negative the step before. */
+static int rises_with_rain(const double* fr, const double* ff, int64_t core, int64_t rain_start) {
+  return rain_start > 1 && quiet_before(fr, core) && AT(ff, rain_start) > 0 &&
+         AT(ff, rain_start - 1) < 0;
+}
+
 /* Steps 4 to 10 on the cores; writes up to capacity events (0-based) and returns how many
    there are. NA positions are 0 (positions are 1-based internally). */
 static int64_t separate(const double* rain, const double* fr, const double* ff, int64_t n,
-                        int64_t h, double rain_min, int32_t join_rain, int64_t* bc,
-                        int64_t* ec, int64_t k, int64_t* br, int64_t* er, int64_t* bf, int64_t* ef,
-                        int64_t* joined, int64_t capacity, int64_t* events) {
+                        int64_t h, double rain_min, int32_t join_rain, int32_t same_step,
+                        int64_t* bc, int64_t* ec, int64_t k, int64_t* br, int64_t* er, int64_t* bf, int64_t* ef,
+                        int64_t capacity, int64_t* events) {
   int64_t g, j, count = 0, kept = 0, previous_re = 0, previous_fe = 0;
   int64_t last[4] = {0, 0, 0, 0};
   for (g = 1; g <= k; g++) {
@@ -234,10 +245,9 @@ static int64_t separate(const double* rain, const double* fr, const double* ff, 
   }
   for (g = 1; g <= k; g++) {
     int64_t b = AT(bc, g);
-    int quiet_before = b > 2 && AT(fr, b - 2) == 0 && AT(fr, b - 1) == 0;
-    AT(br, g) = rain_start(rain, n, bc, er, g, quiet_before, rain_min);
+    AT(br, g) = rain_start(rain, n, bc, er, g, quiet_before(fr, b), rain_min);
   }
-  if (join_rain) k = join_touching(rain, rain_min, bc, ec, k, br, er, joined);
+  if (join_rain) k = join_touching(rain, rain_min, bc, ec, k, br, er);
   /* Step 6: a rain event must start no later than it ends and be bounded by dry steps. */
   for (g = 1; g <= k; g++) {
     int64_t b = AT(br, g), e = AT(er, g);
@@ -246,7 +256,7 @@ static int64_t separate(const double* rain, const double* fr, const double* ff, 
       AT(er, g) = 0;
     }
   }
-  if (join_rain) join_rising(fr, ff, n, h, ec, k, br, er, joined);
+  if (join_rain) join_rising(fr, ff, n, h, ec, k, br, er);
   /* Step 7: the end of each flow event. */
   for (g = 1; g <= k; g++) {
     int64_t e = AT(ec, g), f, next, limit;
@@ -275,7 +285,9 @@ static int64_t separate(const double* rain, const double* fr, const double* ff, 
     int64_t b = AT(bc, g), s;
     AT(bf, g) = 0;
     if (AT(br, g) == 0 || AT(ef, g) == 0) continue;
-    if (b > 2 && AT(fr, b - 2) == 0 && AT(fr, b - 1) == 0) {
+    if (same_step && rises_with_rain(fr, ff, b, AT(br, g))) {
+      s = AT(br, g) - 1;
+    } else if (quiet_before(fr, b)) {
       s = AT(br, g);
       while (AT(ff, s) > 0 && s < AT(ef, g)) s++;
     } else {
@@ -288,9 +300,11 @@ static int64_t separate(const double* rain, const double* fr, const double* ff, 
      kept just before it (not the merged span) joins its group, which spans them all. */
   for (g = 1; g <= k; g++) {
     int64_t rs = AT(br, g), re = AT(er, g), fs = AT(bf, g), fe = AT(ef, g);
+    int64_t earliest = rs;
     int overlaps;
     if (rs == 0 || fs == 0 || fe == 0 || fs > n || fe > n) continue;
-    if (!(fe > fs && AT(ff, fs) <= 0 && AT(ff, fe) >= 0 && fs >= rs && fe >= re)) continue;
+    if (same_step && rises_with_rain(fr, ff, AT(bc, g), rs)) earliest = rs - 1;
+    if (!(fe > fs && AT(ff, fs) <= 0 && AT(ff, fe) >= 0 && fs >= earliest && fe >= re)) continue;
     overlaps = kept > 0 && (previous_re > rs || previous_fe > fs);
     previous_re = re;
     previous_fe = fe;
@@ -324,12 +338,12 @@ static int64_t separate(const double* rain, const double* fr, const double* ff, 
 
 int32_t rf_find_events(const double* rain, const double* flow, int64_t n, double dt,
                         double rain_min, int32_t h_max, int32_t join_rain,
-                        int32_t* response_steps, double* rho, int64_t capacity,
+                        int32_t same_step, int32_t* response_steps, double* rho, int64_t capacity,
                         int64_t* n_events, int64_t* events, char* message,
                         int64_t message_length) {
   rf_error e;
   double *work, *curve, *cum_r, *pre_r, *cum_q, *pre_q, *fr, *ff, *intensity, best, window;
-  int64_t *index, *bc, *ec, *br, *er, *bf, *ef, *joined, m, k, i;
+  int64_t *index, *bc, *ec, *br, *er, *bf, *ef, m, k, i;
   int32_t h, steps = 0;
   e.code = RF_OK;
   e.text[0] = '\0';
@@ -342,7 +356,7 @@ int32_t rf_find_events(const double* rain, const double* flow, int64_t n, double
   }
   m = n / 2 + 2;
   work = (double*)malloc(sizeof(double) * (size_t)(8 * n + 4 + h_max));
-  index = (int64_t*)malloc(sizeof(int64_t) * (size_t)(7 * m));
+  index = (int64_t*)malloc(sizeof(int64_t) * (size_t)(6 * m));
   if (work == NULL || index == NULL) {
     free(work);
     free(index);
@@ -392,10 +406,9 @@ int32_t rf_find_events(const double* rain, const double* flow, int64_t n, double
   er = index + 3 * m;
   bf = index + 4 * m;
   ef = index + 5 * m;
-  joined = index + 6 * m;
   k = event_cores(fr, ff, n, bc, ec);
-  *n_events = separate(intensity, fr, ff, n, steps, rain_min, join_rain, bc, ec, k, br, er,
-                       bf, ef, joined, capacity, events);
+  *n_events = separate(intensity, fr, ff, n, steps, rain_min, join_rain, same_step, bc, ec, k,
+                       br, er, bf, ef, capacity, events);
   free(work);
   free(index);
   if (*n_events > capacity) {

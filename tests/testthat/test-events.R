@@ -242,16 +242,71 @@ test_that(".touching_rain joins only across falling rain", {
   expect_equal(.touching_rain(rain, 2L, 3L, 0.2), 1)
 })
 
-# Guards: an event still rising as a joined event begins to respond becomes part of it
-test_that(".rising_into joins an event to the joined event it runs into", {
+# Guards: an event still rising as the next begins to respond becomes part of it
+test_that(".rising_into joins an event to the one it runs into", {
   # Flow rises to step 9 (negative fluctuations) and falls after it. The second event starts at
   # step 6 and, with a response time of 2, begins to respond at step 8.
   ff <- c(rep(-1, 9), rep(1, 6))
-  into <- function(joined, ff) .rising_into(ff, 15L, c(2L, 6L), c(3L, 7L), c(TRUE, TRUE), joined, 2)
-  expect_equal(into(c(FALSE, TRUE), ff), c(2L, NA))
-  # Not joined when the next event is an ordinary one, or when the flow has turned by step 5
-  expect_equal(into(c(FALSE, FALSE), ff), c(NA_integer_, NA))
-  expect_equal(into(c(FALSE, TRUE), c(rep(-1, 4), rep(1, 11))), c(NA_integer_, NA))
+  into <- function(ff, quiet = TRUE) .rising_into(ff, 15L, c(2L, 6L), c(3L, 7L), c(quiet, TRUE), 2)
+  expect_equal(into(ff), c(2L, NA))
+  # Not joined when the flow has turned by step 5, or when the first event ended on quiet flow
+  expect_equal(into(c(rep(-1, 4), rep(1, 11))), c(NA_integer_, NA))
+  expect_equal(into(ff, quiet = FALSE), c(NA_integer_, NA))
+})
+
+# Daily rain through a kernel, on a slowly receding baseflow
+daily_river <- function(rain, kernel) {
+  list(rain = rain, flow = 0.5 * exp(-seq_along(rain) / 3000) + respond(rain, kernel))
+}
+events_in_both <- function(d, ...) {
+  lapply(c(core = "auto", reference = "r"), function(engine) {
+    old <- options(reach.forcing.engine = engine)
+    on.exit(options(old))
+    find_events(d$rain, d$flow, dt = 24, ...)
+  })
+}
+
+# Guards: a flood that rises on the day of its rain has its peak inside its flow window
+test_that("a flood that rises on the same step as its rain is found", {
+  # Two thirds of the rain arrives on its own day, so each flood peaks on the day of its storm and
+  # its foot is the day before. The storm on day 150 has two more wet days after it.
+  rain <- numeric(300)
+  storms <- c(50, 100, 150, 200, 250)
+  rain[storms] <- c(20, 30, 25, 15, 40)
+  rain[151:152] <- c(12, 6)
+  d <- daily_river(rain, c(4, 1, 1) / 6)
+  for (ev in events_in_both(d)) {
+    expect_equal(ev$peak_row, storms)
+    expect_equal(ev$flow_start, storms - 1)
+    expect_equal(ev$rain_start, storms)
+    expect_equal(ev$rain_mm, c(20, 30, 43, 15, 40))
+    expect_true(attr(ev, "same_step"))
+  }
+  for (ev in events_in_both(d, same_step = FALSE)) {
+    # The published method keeps only the storm with wet days after its peak, if any
+    expect_false(any(setdiff(storms, 150) %in% ev$peak_row))
+  }
+  expect_error(find_events(d$rain, d$flow, dt = 24, same_step = NA), "same_step")
+})
+
+# Guards: a flood followed by steady rain that hides its own signal is not dropped
+test_that("an event still rising into the next one joins it", {
+  # Rain of 10 mm a day for three days has no fluctuation, so the first event ends there. Its last
+  # rain, 2 mm on day 54, is still raising the flow when that steady rain, from day 56, begins to
+  # respond. The flood of day 51 (half of the 20 mm the day before) went with it.
+  rain <- numeric(300)
+  rain[c(100, 150, 200, 250)] <- c(20, 30, 25, 15)
+  rain[50:59] <- c(20, 0, 2, 0, 2, 0, 10, 10, 10, 25)
+  d <- daily_river(rain, c(0.2, 0.5, 0.2, 0.1))
+  for (ev in events_in_both(d, independent = FALSE)) {
+    expect_equal(attr(ev, "response")$response_steps, 1)
+    expect_equal(c(ev$rain_start[1], ev$rain_end[1]), c(50, 59))
+    expect_equal(ev$rain_mm[1], 20 + 2 + 2 + 30 + 25)
+    expect_true(ev$flow_start[1] <= 51)
+  }
+  for (ev in events_in_both(d, independent = FALSE, join_rain = FALSE)) {
+    expect_gt(ev$flow_start[1], 51)
+  }
 })
 
 # Guards: joining loses nothing the published method finds, and both engines join alike
@@ -262,9 +317,9 @@ test_that("every published event keeps its rain when rain events are joined", {
   rain <- round(pmax(as.numeric(wet) - 1, 0) * 0.6, 2)
   flow <- 1 + respond(rain, triangle(5))
   windows <- c("rain_start", "rain_end", "flow_start", "flow_end")
-  run <- function(join_rain) {
+  run <- function(changed) {
     find_events(rain, flow, max_response_h = 40, independent = FALSE, recession = NULL,
-                foot = FALSE, join_rain = join_rain)[windows]
+                foot = FALSE, join_rain = changed, same_step = changed)[windows]
   }
   published <- run(FALSE)
   joined <- run(TRUE)
@@ -316,7 +371,7 @@ test_that("both engines reproduce the golden files", {
       ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                         max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
                         independent = FALSE, recession = NULL, foot = FALSE,
-                        join_rain = FALSE)
+                        join_rain = FALSE, same_step = FALSE)
       options(old)
       label <- paste(ec$case, engine)
       for (p in c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")) {
