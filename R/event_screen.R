@@ -20,7 +20,8 @@
 #' |---|---|---|
 #' | `small_rise` | The peak rises less than `min_rise` times the baseflow beneath it | Yes |
 #' | `quickflow_above_rain` | More quick flow than rain (runoff ratio above `max_ratio`) | Yes |
-#' | `gaps` | More than `max_gap` of the flow window is missing | Yes |
+#' | `gaps` | More than `max_gap` of the flow window is missing, or the flow at either end of it, where the baseflow line starts and ends | Yes |
+#' | `missing_rain` | More than `max_missing_rain` of the rain window is missing | Yes |
 #' | `flagged_peak` | The peak step carries a quality code that is not good (`quality` given) | Yes |
 #' | `flagged_rise` | More than `max_flagged_rise` of the steps from the start of the rise to the peak are flagged or missing (`quality` given) | Yes |
 #' | `flagged_rain` | More than `max_flagged_rain` of the steps of the event's rain window carry a rain quality code that is not good (`rain_quality` given) | Yes |
@@ -45,6 +46,11 @@
 #' the rain's code at each step, and an event with any flagged step in its rain window (more than
 #' `max_flagged_rain` of them) is left out. Rain flagged outside the events is not touched here.
 #'
+#' Missing rain counts as zero in [find_events()], so an event with any has too little rain and too
+#' high a runoff ratio, and `missing_rain` leaves it out. Rain filled in before the events were
+#' found is not missing: give its codes as `rain_quality` instead. A storm that was missed
+#' altogether makes no event, so nothing here can flag it.
+#'
 #' A peak above the highest gauged flow is flagged but kept: the rating may get its size wrong,
 #' but rarely its timing, and these are usually the events that matter most. Add
 #' `"above_gauging"` to `exclude` to leave them out.
@@ -56,6 +62,8 @@
 #'   baseflow.
 #' @param max_ratio Largest plausible runoff ratio: quick flow over rain.
 #' @param max_gap Largest share of the flow window that may be missing.
+#' @param max_missing_rain Largest share of the rain window that may be missing. 0 leaves out an
+#'   event with any missing rain step.
 #' @param highest_gauged_m3s Optional highest gauged flow, m3/s.
 #' @param quality `NULL`, or the quality code at each step of `observed`, as text.
 #' @param good_codes The codes that mean the flow is good. Any other code is flagged.
@@ -90,7 +98,9 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
                           good_codes = c("Good", "1"), max_flagged_rise = 0.25,
                           rain_quality = NULL, max_flagged_rain = 0, rain_good_codes = NULL,
                           exclude = c("small_rise", "quickflow_above_rain", "gaps",
-                                      "flagged_peak", "flagged_rise", "flagged_rain")) {
+                                      "flagged_peak", "flagged_rise", "flagged_rain",
+                                      "missing_rain"),
+                          max_missing_rain = 0) {
   .check(is.data.frame(events) && all(c("flow_start", "flow_end", "peak_row") %in% names(events)),
          "events must come from find_events()")
   baseflow <- attr(events, "baseflow")
@@ -111,8 +121,9 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
                                      !is.list(rain_quality)),
          "rain_quality must give one code a step, as long as observed, or be NULL")
   .check(.scalar(max_flagged_rain, 0, 1), "max_flagged_rain must lie between 0 and 1")
+  .check(.scalar(max_missing_rain, 0, 1), "max_missing_rain must lie between 0 and 1")
   known <- c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak", "flagged_rise",
-             "flagged_rain", "above_gauging")
+             "flagged_rain", "above_gauging", "missing_rain")
   .check(is.character(exclude) && all(exclude %in% known),
          paste("exclude must name flags among", toString(known)))
   peak <- events$peak_row
@@ -122,6 +133,11 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
   missing_share <- vapply(seq_len(nrow(events)), function(e) {
     mean(!is.finite(observed[seq.int(events$flow_start[e], events$flow_end[e])]))
   }, numeric(1))
+  # find_events() fills short gaps before it draws the baseflow line, so an end in one is not
+  # missing.
+  dt <- attr(events, "dt") %||% 1
+  used_flow <- .fill_short_gaps(observed, floor((attr(events, "fill_gap_h") %||% 0) / dt + 1e-9))
+  end_missing <- !is.finite(used_flow[events$flow_start]) | !is.finite(used_flow[events$flow_end])
   # A flagged step has a code that is not good; a missing flow counts against the rise as well,
   # since a gap on the rise is as bad as an estimate there.
   code <- if (is.null(quality)) NULL else as.character(quality)
@@ -154,7 +170,7 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
     } else {
       rep(FALSE, nrow(events))
     },
-    gaps = missing_share > max_gap,
+    gaps = missing_share > max_gap | end_missing,
     flagged_peak = peak_flagged,
     flagged_rise = rise_bad > max_flagged_rise,
     flagged_rain = rain_bad > max_flagged_rain,
@@ -162,6 +178,11 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
       rep(FALSE, nrow(events))
     } else {
       is.finite(events$peak_flow) & events$peak_flow > highest_gauged_m3s
+    },
+    missing_rain = if ("rain_missing" %in% names(events)) {
+      events$rain_missing > max_missing_rain
+    } else {
+      rep(FALSE, nrow(events))
     }
   )
   flags <- do.call(cbind, raised)

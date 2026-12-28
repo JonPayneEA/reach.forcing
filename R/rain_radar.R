@@ -93,13 +93,28 @@
        })
 }
 
-# The key a merge is kept with between runs: the gauges, their places, their rain's totals and
-# gaps, the merge's own parameters, the record's span and the radar files read.
-.rain_merge_key <- function(gauge_names, gauges, G, parameters, grid_time, files) {
-  paste(c(gauge_names, format(gauges$x, nsmall = 1), format(gauges$y, nsmall = 1),
-          format(colSums(G, na.rm = TRUE), digits = 12), colSums(is.na(G)), parameters,
-          format(range(grid_time)), files),
-        collapse = "|")
+# A short code for the contents of an R object: any change to a value or its place changes it.
+.fingerprint <- function(x) {
+  file <- tempfile("fingerprint-")
+  on.exit(unlink(file))
+  writeBin(serialize(x, NULL, version = 3L), file)
+  unname(tools::md5sum(file))
+}
+
+# The key the radar read from the daily files is kept with: what decides which cells are read and
+# averaged. The gauges' names and places, the catchment boundary, and the files with their sizes,
+# so a file replaced by a corrected one is read again.
+.rain_extract_key <- function(gauge_names, gauges, boundary, files) {
+  files <- sort(files)
+  .fingerprint(list(gauge_names, as.numeric(gauges$x), as.numeric(gauges$y),
+                    as.numeric(boundary$x), as.numeric(boundary$y), files, file.size(files)))
+}
+
+# The key a merge is kept with between runs: the gauges' names, places and rain at every step, the
+# merge's own parameters, and the key of the radar it was made from.
+.rain_merge_key <- function(gauge_names, gauges, G, parameters, grid_time, extract_key) {
+  .fingerprint(list(gauge_names, as.numeric(gauges$x), as.numeric(gauges$y), unname(G),
+                    parameters, as.numeric(grid_time), extract_key))
 }
 
 # The conditional merge at each radar step, from the cells kept: the multiquadric surface

@@ -253,8 +253,8 @@ utils::globalVariables(c(unique(unlist(.rain_stage_inputs)), "is_average", "styl
 
 # The rain comparison's downloads and radar extracts, kept between runs so a second run is quick.
 .rain_cache_files <- c("gauge_downloads.csv", "radar_extract.csv", "radar_extract_files.txt",
-                       "radar_cells.rds", "radar_merge.csv", "radar_merge_key.txt",
-                       "radar_ked.csv", "radar_ked_key.txt")
+                       "radar_extract_key.txt", "radar_cells.rds", "radar_merge.csv",
+                       "radar_merge_key.txt", "radar_ked.csv", "radar_ked_key.txt")
 
 # A file's place in the comparison's folder, its downloads and radar extracts in cache/.
 .rain_out <- function(folder, name) module_file(folder, name, cache = .rain_cache_files)

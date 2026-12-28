@@ -8,7 +8,8 @@ event_flag_colours()
 }
 \value{
 A named character vector of hex colours, one for each reason: \code{flagged_peak},
-\code{flagged_rise}, \code{flagged_rain}, \code{gaps}, \code{quickflow_above_rain} and \code{small_rise}.
+\code{flagged_rise}, \code{flagged_rain}, \code{missing_rain}, \code{gaps}, \code{quickflow_above_rain} and
+\code{small_rise}.
 }
 \description{
 \code{\link[=screen_events]{screen_events()}} sets events aside for the reasons in its \code{flags} column. Each reason has one

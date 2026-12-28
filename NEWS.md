@@ -1,3 +1,37 @@
+# reach.forcing 0.12.0
+
+## Results that change
+
+- **The rain comparison reads the radar again when it should.** `compare_rain()` kept its radar
+  extract after the catchment boundary changed or a gauge moved, and kept its merge of gauges and
+  radar when a gauge's times changed but its total did not, as when a clock is corrected. Every
+  value now counts, and so does the size of each radar file. The first run after this update reads
+  the radar files again. Compare again any catchment whose boundary, gauges or clocks have changed.
+- **A short gap in the flow no longer ends a flood early.** The published method counts missing flow
+  as zero. `find_events()` now fills gaps of up to `fill_gap_h` hours, 3 by default, with a straight
+  line. `fill_gap_h = 0` fills nothing. Missing flow between two peaks no longer splits one flood
+  into two.
+- **Events with missing rain are left out.** Missing rain counts as zero, so such an event had too
+  little rain and too high a runoff ratio. `find_events()` gives the share missing from each window
+  (`rain_missing`, `flow_missing`). `screen_events()` has a new flag, `missing_rain`, set by
+  `max_missing_rain`. It leaves the event out by default, so check your event counts.
+- An event whose flow window starts or ends in a gap has a missing quick flow, not 0, and is flagged
+  `gaps`.
+- **`clock_check()` no longer takes two hours for one.** On hourly data a gauge two hours late in
+  summer was said to keep local time, with advice to move it an hour. It is now `unsteady`.
+- **More than 53 gauges with gaps** no longer give missing catchment rain.
+- **The rain comparison counts water years, not calendar years.** `year_start_month` is 10 by
+  default. Set it to 1 for calendar years.
+- `operational_rain()` calls a step `h19_fallback`, not `blend`, when the only gauges reporting have
+  no weight. `gauges_reporting` leaves those gauges out. The rain is unchanged.
+
+## Smaller changes
+
+- Conditional merging with a missing radar cell gives a missing value there, not an error.
+- `water_balance()` says so when no step has rain, evaporation and flow together.
+- A `merge_rainfall()` result prints the total of the steps it has, and how many are missing.
+- `h19_radar()` loses `fallback_crs`, which did nothing.
+
 # reach.forcing 0.11.0
 
 - **`find_events()` finds floods that rise on the same step as their rain.** That is common in

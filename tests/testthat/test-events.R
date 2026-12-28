@@ -371,7 +371,7 @@ test_that("both engines reproduce the golden files", {
       ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                         max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
                         independent = FALSE, recession = NULL, foot = FALSE,
-                        join_rain = FALSE, same_step = FALSE)
+                        join_rain = FALSE, same_step = FALSE, fill_gap_h = 0)
       options(old)
       label <- paste(ec$case, engine)
       for (p in c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")) {
@@ -379,9 +379,88 @@ test_that("both engines reproduce the golden files", {
       }
       expect_equal(attr(ev, "response")$curve$rho, rho, tolerance = 1e-10, label = label)
       expect_equal(attr(ev, "baseflow"), base, tolerance = 1e-10, label = label)
+      # The files give a quick flow of 0 where a window starts or ends on missing flow, as the core
+      # does; find_events() says it is missing.
+      adrift <- is.na(series$flow_m3s[want$flow_start + 1]) |
+        is.na(series$flow_m3s[want$flow_end + 1])
+      want[adrift, c("quickflow_mm", "runoff_ratio")] <- NA
       for (col in c("rain_mm", "peak_flow", "flow_mm", "quickflow_mm", "runoff_ratio")) {
         expect_equal(ev[[col]], want[[col]], tolerance = 1e-10, label = paste(label, col))
       }
     }
+  }
+})
+
+# ---- Gaps ----------------------------------------------------------------------------------
+
+# Guards: short gaps are filled by a straight line, long ones and those at the ends are not
+test_that(".fill_short_gaps fills only short gaps inside the record", {
+  x <- c(NA, 2, NA, NA, 8, NA, NA, NA, 4, NA)
+  expect_equal(.fill_short_gaps(x, 2), c(NA, 2, 4, 6, 8, NA, NA, NA, 4, NA))
+  expect_equal(.fill_short_gaps(x, 3)[6:8], c(7, 6, 5))
+  expect_identical(.fill_short_gaps(x, 0), x)
+})
+
+# Guards: missing flow counted as zero, so a single missing step ended a flood early
+test_that("a missing step on the recession does not end the event", {
+  d <- river(24 * 200, 7)
+  whole <- find_events(d$rain, d$flow, dt = 1, area_km2 = 20)
+  windows <- c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")
+  e <- which.max(whole$peak_flow)
+  peak <- whole$peak_row[e]
+  biggest <- function(step, ...) {
+    flow <- d$flow
+    flow[step] <- NA
+    ev <- find_events(d$rain, flow, dt = 1, area_km2 = 20, ...)
+    ev[ev$peak_row == peak, ]
+  }
+  for (engine in c("auto", "r")) {
+    old <- options(reach.forcing.engine = engine)
+    for (step in peak + 1:3) {
+      gap <- biggest(step)
+      expect_equal(unlist(gap[windows]), unlist(whole[e, windows]))
+      # The line across one step is near the curve.
+      expect_equal(gap$quickflow_mm, whole$quickflow_mm[e], tolerance = 0.01)
+      expect_equal(gap$flow_missing, 1 / (whole$flow_end[e] - whole$flow_start[e] + 1))
+      # The published method ends the event at the gap.
+      expect_identical(biggest(step, fill_gap_h = 0)$flow_end, step - 1L)
+    }
+    options(old)
+  }
+})
+
+# Guards: a missing step between two peaks was read as the flow falling away between them
+test_that("missing flow between two peaks does not make them two floods", {
+  rows <- rbind(c(1L, 10L, 1L, 40L), c(35L, 50L, 41L, 90L))
+  colnames(rows) <- c("rain_start", "rain_end", "flow_start", "flow_end")
+  # Two peaks of 10 thirty steps apart, the flow no lower than 9: above two thirds, so one flood.
+  flow <- rep(9, 90)
+  flow[c(30, 60)] <- 10
+  expect_identical(nrow(.independent_rows(rows, flow, 1, 5, 3, 2 / 3)), 1L)
+  flow[45] <- NA
+  expect_identical(nrow(.independent_rows(rows, flow, 1, 5, 3, 2 / 3)), 1L)
+  # A measured 6 is below two thirds of 10: two floods.
+  flow[46] <- 6
+  expect_identical(nrow(.independent_rows(rows, flow, 1, 5, 3, 2 / 3)), 2L)
+})
+
+# Guards: an event whose window ends in a gap was given a quick flow of 0 mm
+test_that("quick flow is missing without the flow at an end of the window", {
+  rows <- cbind(rain_start = 2L, rain_end = 3L, flow_start = 2L, flow_end = 6L)
+  flow <- c(1, 1, 5, 3, 2, 1, 1)
+  rain <- c(0, 4, 4, 0, 0, 0, 0)
+  table_of <- function(flow) {
+    .event_table(rows, rain, flow, NULL, 1, 3.6, list(response_h = 1), 0.2)
+  }
+  # 3.6 km2 at an hourly step: 1 m3/s is 1 mm. Above a line at 1: 4 + 2 + 1 = 7 mm of 8 mm of rain.
+  expect_equal(table_of(flow)$quickflow_mm, 7)
+  expect_equal(table_of(flow)$runoff_ratio, 7 / 8)
+  flow[6] <- NA
+  for (engine in c("auto", "r")) {
+    old <- options(reach.forcing.engine = engine)
+    gap <- table_of(flow)
+    options(old)
+    expect_true(is.na(gap$quickflow_mm) && is.na(gap$runoff_ratio))
+    expect_equal(gap$peak_flow, 5)
   }
 })

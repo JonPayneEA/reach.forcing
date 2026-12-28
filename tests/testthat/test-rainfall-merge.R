@@ -176,3 +176,45 @@ test_that("inverse distance weighting gives the hand-worked field", {
   expect_error(rainfall_cross_validation(gauges, rbind(c(4, 1)), grid, method = "idw"),
                "three gauges")
 })
+
+# Guards: past 53 gauges the sets of gauges reporting were told apart by sums of powers of two too
+# large to be exact, so a step with a gap could take another step's gauges and come out missing
+test_that("many gauges with gaps give each step the average of those that reported", {
+  n <- 60
+  rain <- matrix(rep(seq_len(n), each = 4), 4)
+  rain[2, 1] <- NA
+  rain[3, c(1, 2)] <- NA
+  code <- .reporting_code(is.finite(rain))
+  expect_identical(length(unique(code)), 3L)
+  expect_identical(code[1], code[4])
+  expect_identical(.reporting_code(matrix(FALSE, 2, n)), c(0, 0))
+  # Every gauge at one distance from the only cell, so the inverse distance average is the mean.
+  angle <- 2 * pi * seq_len(n) / n
+  gauges <- data.frame(id = seq_len(n), x = 100 * cos(angle), y = 100 * sin(angle))
+  out <- merge_rainfall(gauges, rain, list(x = 0, y = 0), matrix(TRUE), method = "idw")$rain
+  expect_equal(out, rowMeans(rain, na.rm = TRUE))
+})
+
+# Guards: a missing radar cell stopped a dry step's merge with "missing value where TRUE/FALSE
+# needed"
+test_that("conditional merging is missing where the radar is", {
+  gauges <- data.frame(id = 1:2, x = c(0, 2), y = c(0, 0))
+  grid <- list(x = 0:2, y = 0)
+  field <- function(values, radar) {
+    as.vector(rainfall_field(gauges, values, grid, "conditional", radar = matrix(radar, 3)))
+  }
+  expect_equal(field(c(0, 0), c(0, NA, 0)), c(0, NA, 0))
+  # Radar dry where it is known: the gauges' surface, exact at the gauges, missing between.
+  expect_equal(field(c(1, 3), c(0, NA, 0)), c(1, NA, 3))
+  # No radar over a gauge that reported: nothing to merge with. Over one that did not, no matter.
+  expect_equal(field(c(1, 3), c(NA, 0, 0)), rep(NA_real_, 3))
+  expect_equal(field(c(NA, 3), c(NA, 0, 0)), c(NA, 3, 3))
+})
+
+# Guards: one missing step made the printed total missing
+test_that("the print totals the steps there are, and counts the rest", {
+  gauges <- data.frame(id = 1:2, x = c(0, 2), y = c(0, 0))
+  x <- merge_rainfall(gauges, rbind(c(2, 2), c(NA, NA), c(1, 1)), list(x = 1, y = 0), matrix(TRUE),
+                      method = "idw")
+  expect_output(print(x), "3 steps, 3.0 mm in all\n1 step missing", fixed = TRUE)
+})

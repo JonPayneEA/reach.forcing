@@ -69,3 +69,12 @@ test_that("bad inputs are refused", {
   expect_error(operational_rain(rain, w2, h19 = c(1, 2)), "one value per row")
   expect_error(operational_rain(cbind(A = -1, B = 3), w2), "nonnegative")
 })
+
+# Guards: a gauge with no weight counted as reporting, so radar alone was called a blend
+test_that("a gauge with no weight does not make a blend", {
+  rain <- cbind(A = c(NA, 1), B = c(5, 5))
+  out <- operational_rain(rain, c(A = 1, B = 0), h19 = c(2, 2))
+  expect_identical(out$source, c("h19_fallback", "blend"))
+  expect_identical(out$gauges_reporting, c(0L, 1L))
+  expect_equal(out$rain_mm[1], 2)
+})

@@ -44,6 +44,24 @@ test_that("a logger on local time is an hour late in summer time only", {
   expect_match(ck$why, "Move its summer-time stamps back an hour")
 })
 
+# Guards: on hourly data a lag of two hours passed as "an hour, to within a step", so a gauge two
+# hours late was said to keep local time
+test_that("two hours late in summer time is not local time on hourly data", {
+  set.seed(6)
+  time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = "hour", length.out = 24 * 366)
+  radar <- ifelse(stats::runif(length(time)) < 0.1, stats::rexp(length(time)), 0)
+  # From the last Sunday of March to that of October, 2020
+  bst <- which(time >= as.POSIXct("2020-03-29 01:00", tz = "UTC") &
+                 time < as.POSIXct("2020-10-25 01:00", tz = "UTC"))
+  verdict <- function(lag) {
+    gauge <- radar
+    gauge[bst] <- radar[bst - lag]
+    clock_check(time, gauge, radar)$verdict
+  }
+  expect_identical(verdict(1), "logged in local time")
+  expect_identical(verdict(2), "unsteady")
+})
+
 test_that("an early hour in summer time points at the reference keeping local time", {
   time <- steps_of(15)
   x <- rain_like(length(time))

@@ -42,10 +42,10 @@ needs one.}
 }
 \value{
 A data frame with one row per step: \code{rain_mm}; \code{source}, one of \code{"blend"} (at least
-one gauge reported), \code{"h19_fallback"} (no gauge, H19 alone), \code{"h19_cold"} (below the
-threshold), \code{"cold_gauges"} (below the threshold with no H19, falling back to the gauges)
-or \code{"missing"}; \code{gauges_reporting}; and \code{weight_present}, the share of the total gauge
-weight that reported.
+one gauge with a weight reported), \code{"h19_fallback"} (no such gauge, H19 alone), \code{"h19_cold"}
+(below the threshold), \code{"cold_gauges"} (below the threshold with no H19, falling back to the
+gauges) or \code{"missing"}; \code{gauges_reporting}, counting only gauges with a weight; and
+\code{weight_present}, the share of the total gauge weight that reported.
 }
 \description{
 Rebuilds catchment rainfall exactly as the operational forecasting system makes it, so a

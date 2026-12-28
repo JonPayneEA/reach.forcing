@@ -45,8 +45,8 @@
 #' stamps are later than the reference's. The best lag counts only if its correlation beats the
 #' correlation at lag 0 by `margin`; otherwise the period is in step. Then:
 #'
-#' - **logged in local time**: late by an hour (to within a step) in summer time, in step in
-#'   winter time;
+#' - **logged in local time**: late by an hour (to within a step, or half an hour if that is
+#'   less) in summer time, in step in winter time;
 #' - **an hour out in summer time**: any other one-hour lag in summer time alone, such as an
 #'   early one, which points at the reference being in local time;
 #' - **stamped at the step's end**: late by one step in both;
@@ -136,7 +136,8 @@ clock_check <- function(time, series, reference, max_lag_h = 3, margin = 0.05, m
   s <- tab$lag_h[1]
   w <- tab$lag_h[2]
   near <- function(x, y) abs(x - y) <= step_h / 2 + 1e-9
-  hour <- function(x) abs(abs(x) - 1) <= step_h + 1e-9
+  # An hour to within a step, but never within more than half an hour: two hours are not one.
+  hour <- function(x) abs(abs(x) - 1) <= min(step_h, 0.5) + 1e-9
   judged <- tab$wet_steps >= min_wet
   one_only <- sum(judged) == 1
   only <- if (one_only) tab$period[judged] else NA_character_

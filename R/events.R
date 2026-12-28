@@ -52,7 +52,7 @@
 #' @export
 response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
-  # The C core (pdm_dmca_rho), unless options(reach.forcing.engine = "r") asks for the R reference.
+  # The C core (rf_dmca_rho), unless options(reach.forcing.engine = "r") asks for the R reference.
   rho <- if (.engine_wanted()) {
     dmca_rho(as.double(rain), as.double(flow), as.integer(h_max))
   } else {
@@ -125,8 +125,10 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #' `src/events_core.h`), which other languages can call directly; `options(reach.forcing.engine = "r")`
 #' runs the R reference implementation instead.
 #'
-#' @param rain Rain per step (mm). Missing values count as zero.
-#' @param flow Flow per step, m3/s (or any units if `area_km2` is not given).
+#' @param rain Rain per step (mm). Missing values count as zero, so an event with any has too little
+#'   rain: `rain_missing` gives their share, and [screen_events()] leaves the event out.
+#' @param flow Flow per step, m3/s (or any units if `area_km2` is not given). Short gaps are filled
+#'   (see `fill_gap_h`); in a longer one the flow stays missing.
 #' @param time Optional times of the steps, carried into the result.
 #' @param dt Time step, hours.
 #' @param rain_min Smallest rain intensity that counts at this time step, mm/h. By default
@@ -152,7 +154,7 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   event and the next when its flow is still rising as the next begins to respond: the published
 #'   method drops the first, with its rain and any flood within it. `FALSE` follows the published
 #'   method. For its events unchanged, also set `same_step = FALSE`, `independent = FALSE`,
-#'   `recession = NULL` and `foot = FALSE`.
+#'   `recession = NULL`, `foot = FALSE` and `fill_gap_h = 0`.
 #' @param same_step Start the flow window at the foot of the rise when the flow rises within the
 #'   step its rain starts in, as it often does in daily data. That foot is one step before the
 #'   rain. DMCA-ESR looks for a rise only from the rain's first step on, so it starts such a window
@@ -182,7 +184,14 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   rises: `rain_trimmed_mm` says by how much. Useful values are near the response time. `NULL`,
 #'   the default, leaves the windows as DMCA-ESR and the merge made them.
 #' @param separation,trough The independence rule: the least gap between peaks, in response
-#'   times, and the share of the smaller peak the flow must fall below between them.
+#'   times, and the share of the smaller peak the flow must fall below between them. Missing flow is
+#'   no evidence of a fall.
+#' @param fill_gap_h Longest gap in the flow, in hours, filled by a straight line between the flows
+#'   either side before the events are found and their volumes added up. The published method counts
+#'   missing flow as zero, so one missing step can end a flood early. The default is 3 hours. A
+#'   filled step is never above the measured flow either side of it, so it is never the peak. The
+#'   baseflow line stays missing there, and [screen_events()] still counts it as a gap. 0 fills
+#'   nothing, as the published method.
 #'
 #' @return A data frame with one row per event: `event`, the first and last rows of its rain
 #'   window (`rain_start`, `rain_end`) and flow window (`flow_start`, `flow_end`), their times
@@ -190,7 +199,9 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   `rain_gap_h` (its longest dry run), `rain_trimmed_mm` (rain cut from the window by
 #'   `max_rain_gap_h`, 0 without it), `rain_mm`, `peak_row` and `peak_flow` (the largest flow in the flow
 #'   window), and with `area_km2`, `flow_mm` and `quickflow_mm` (flow above the baseflow line)
-#'   and `runoff_ratio` (quick flow over rain). Attributes: `response` (from
+#'   and `runoff_ratio` (quick flow over rain). Both are missing where the flow is missing at either
+#'   end of the flow window, since the baseflow line starts and ends there. `rain_missing` and
+#'   `flow_missing` are the shares of each window with no measurement. Attributes: `response` (from
 #'   [response_time_dmca()]), `rain_min`, `dt` and `baseflow`, the baseflow line.
 #' @references Giani, G., Tarasova, L., Woods, R. A. and Rico-Ramirez, M. A. (2022). An
 #'   objective time-series-analysis method for rainfall-runoff event identification. Water
@@ -213,7 +224,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
                         max_response_h = 150, area_km2 = NULL, independent = TRUE,
                         separation = 3, trough = 2 / 3, recession = 0.1,
                         max_rain_gap_h = NULL, foot = TRUE, join_rain = TRUE,
-                        same_step = TRUE) {
+                        same_step = TRUE, fill_gap_h = 3) {
   rain_min <- rain_min %||% (0.2 * dt^-0.5)
   .check(.scalar(rain_min, 0, strict = TRUE), "rain_min must be a positive intensity, mm/h")
   .check(is.null(time) || length(time) == length(rain), "time must match rain in length")
@@ -229,7 +240,10 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   .check(isTRUE(same_step) || isFALSE(same_step), "same_step must be TRUE or FALSE")
   .check(is.null(recession) || .scalar(recession, 0, 1),
          "recession must lie between 0 and 1, or be NULL for the published flow windows")
+  .check(.scalar(fill_gap_h, 0), "fill_gap_h must be a nonnegative number of hours")
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
+  measured <- is.finite(flow)
+  flow <- .fill_short_gaps(flow, floor(fill_gap_h / dt + 1e-9))
   columns <- c("rain_start", "rain_end", "flow_start", "flow_end")
   if (.engine_wanted()) {
     found <- tryCatch(
@@ -269,19 +283,42 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   }
   out <- .event_table(rows, rain, flow, time, dt, area_km2, response, rain_min)
   out$rain_trimmed_mm <- trimmed_mm
+  share <- function(missing, a, b) {
+    vapply(seq_len(nrow(out)), function(e) mean(missing[a[e]:b[e]]), numeric(1))
+  }
+  out$rain_missing <- share(!is.finite(rain), out$rain_start, out$rain_end)
+  out$flow_missing <- share(!measured, out$flow_start, out$flow_end)
+  attr(out, "baseflow")[!measured] <- NA_real_
   attr(out, "independent") <- independent
   attr(out, "max_rain_gap_h") <- max_rain_gap_h
   attr(out, "recession") <- recession
   attr(out, "join_rain") <- join_rain
   attr(out, "same_step") <- same_step
+  attr(out, "fill_gap_h") <- fill_gap_h
   out
+}
+
+# The flow with each gap of `max_steps` or fewer filled by a straight line between the flows either
+# side. Longer gaps, and those at either end of the record, are left.
+.fill_short_gaps <- function(flow, max_steps) {
+  runs <- rle(!is.finite(flow))
+  last <- cumsum(runs$lengths)
+  first <- last - runs$lengths + 1L
+  short <- which(runs$values & runs$lengths <= max_steps & first > 1L & last < length(flow))
+  for (g in short) {
+    a <- first[g] - 1L
+    b <- last[g] + 1L
+    flow[first[g]:last[g]] <- flow[a] + (flow[b] - flow[a]) * seq_len(b - a - 1L) / (b - a)
+  }
+  flow
 }
 
 # Merges events that belong to one flood. Taking the events in time order, each is joined to the
 # flood before it unless its peak is independent of that flood's: at least `separation` response
 # times later, with the flow between the two peaks falling below `trough` times the smaller one
 # (the rule of UK peaks-over-threshold series). Events whose flow windows overlap the flood's are
-# always joined. A merged flood spans all its parts. Returns rows in the form of .dmca_esr().
+# always joined. Missing flow between the peaks is no evidence of a fall. A merged flood spans all
+# its parts. Returns rows in the form of .dmca_esr().
 .independent_rows <- function(rows, flow, dt, response_h, separation, trough) {
   if (nrow(rows) < 2L) return(rows)
   rows <- rows[order(rows[, "flow_start"], rows[, "flow_end"]), , drop = FALSE]
@@ -297,7 +334,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     between <- q[min(peak, p):max(peak, p)]
     smaller <- min(q[peak], q[p])
     independent <- rows[e, "flow_start"] > out[k, "flow_end"] && abs(p - peak) >= gap &&
-      min(between) < trough * smaller
+      any(is.finite(between) & between < trough * smaller)
     if (independent) {
       out <- rbind(out, rows[e, , drop = FALSE])
       peak <- p
@@ -415,7 +452,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
 }
 
 # The DMCA correlation for half-windows 1..h_max, in R: the reference for the compiled
-# pdm_dmca_rho() in the C core (src/events_core.c). Only steps with a full window are scored.
+# rf_dmca_rho() in the C core (src/events_core.c). Only steps with a full window are scored.
 .dmca_rho_r <- function(cum_rain, cum_flow, h_max) {
   n <- length(cum_rain)
   vapply(seq_len(h_max), function(h) {
@@ -685,7 +722,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
       out[[paste0(w, "_time")]] <- time[out[[w]]]
     }
   }
-  # Totals from the C core (pdm_event_summary), or from the R reference.
+  # Totals from the C core (rf_event_summary), or from the R reference.
   totals <- if (.engine_wanted()) {
     t <- event_summary_engine(as.double(rain), as.double(flow), dt, area_km2 %||% 0,
                               as.double(rows))
@@ -704,6 +741,9 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     out$flow_mm <- sm[, 4]
     out$quickflow_mm <- sm[, 5]
     out$runoff_ratio <- sm[, 6]
+    # With no flow at an end of the window there is no baseflow line, so no quick flow either.
+    adrift <- !is.finite(flow[out$flow_start]) | !is.finite(flow[out$flow_end])
+    out[adrift, c("quickflow_mm", "runoff_ratio")] <- NA_real_
   }
   attr(out, "response") <- response
   attr(out, "rain_min") <- rain_min
@@ -726,7 +766,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   list(wet_h = res[1L, ], gap_h = res[2L, ])
 }
 
-# The R reference for pdm_event_summary(): per event, rain depth, the peak's 0-based row, the
+# The R reference for rf_event_summary(): per event, rain depth, the peak's 0-based row, the
 # peak, and the flow and quick-flow volumes (mm) and runoff ratio (NA without an area); and
 # the baseflow line.
 .event_totals_r <- function(rows, rain, flow, dt, area_km2) {

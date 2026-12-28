@@ -22,7 +22,7 @@
     grid_spacing_m = 500,
     data_folder = "data", output_folder = "1_rain", flow_file = "flow.csv",
     pet_file = "pet.csv", temperature_file = NULL, latitude = NULL,
-    period_from = "2015-10-01", period_to = "2024-10-01", year_start_month = 1,
+    period_from = "2015-10-01", period_to = "2024-10-01", year_start_month = 10,
     gauge_source = "hydrology_api", search_radius_km = NULL, gauge_ids = NULL,
     gauges = data.frame(name = c("gauge_A", "gauge_B", "gauge_C"),
                         file = c("gauge_a.csv", "gauge_b.csv", "gauge_c.csv"),
@@ -261,7 +261,7 @@ read_rain_settings <- function(x) {
     if (!is.na(a) && !is.na(b) && a >= b) fail("period_from must come before period_to.")
   }
   one("year_start_month", "number", check = function(x) x %in% 1:12,
-      advice = "a month from 1 to 12: 1 for calendar years, 10 for water years")
+      advice = "a month from 1 to 12: 10 for water years, 1 for calendar years")
   one("gauge_source", "text", check = function(x) x %in% c("hydrology_api", "files"),
       advice = "hydrology_api or files")
   one("search_radius_km", "number", nullable = TRUE, check = positive,

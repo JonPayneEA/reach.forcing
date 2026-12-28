@@ -12,6 +12,9 @@ Three records with their events, copied from `reach.hydro`, which generates them
 | `<case>_events_baseflow.csv` | The baseflow line |
 
 The windows are the published ones: `independent = FALSE`, `recession = NULL`, `foot = FALSE`,
-`join_rain = FALSE` and `same_step = FALSE`.
+`join_rain = FALSE`, `same_step = FALSE` and `fill_gap_h = 0`.
 `tests/testthat/test-events.R` checks them from R, in C and in the R reference version.
 `tools/events_example.py` checks the hourly case from Python.
+
+Where a window starts or ends on missing flow, the files and the C core give a quick flow of 0.
+`find_events()` gives it as missing, since there is no baseflow line there.

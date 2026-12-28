@@ -246,7 +246,7 @@ rainfall_cross_validation <- function(gauges, gauge_rain, grid, radar = NULL,
     for (g in seq_len(nrow(gauges))) {
       others <- setdiff(seq_len(nrow(gauges)), g)
       reporting <- is.finite(sub[, others, drop = FALSE])
-      code <- as.vector(reporting %*% 2^(seq_along(others) - 1))
+      code <- .reporting_code(reporting)
       has <- is.finite(sub[, g])
       for (pattern in unique(code[has & code > 0])) {
         r <- which(has & code == pattern)
@@ -348,7 +348,10 @@ rainfall_field <- function(gauges, values, grid, method = c("multiquadric", "con
 print.pdm_rainfall <- function(x, ...) {
   cat(sprintf("Catchment rainfall by %s%s: %d steps, %.1f mm in all\n", x$method,
               if (is.finite(x$c %||% NA)) sprintf(" (c = %.4g)", x$c) else "", length(x$rain),
-              sum(x$rain)))
+              sum(x$rain, na.rm = TRUE)))
+  gaps <- sum(is.na(x$rain))
+  if (gaps) cat(sprintf("%d step%s missing, left out of the total\n", gaps,
+                        if (gaps == 1L) "" else "s"))
   if (!is.null(x$checks)) {
     cat("Leave-one-gauge-out checks:\n")
     print(x$checks, row.names = FALSE, digits = 3)
@@ -412,6 +415,22 @@ print.pdm_rainfall <- function(x, ...) {
   list(cells = radar[cbind(cells$i, cells$j, t)], gauges = radar[cbind(at_gauge$i, at_gauge$j, t)])
 }
 
+# A number for each step that says which gauges reported: 0 where none did, and otherwise the same
+# for two steps only if the same gauges reported at both. Powers of two are exact for 53 gauges at
+# most, so the gauges are taken 50 at a time and the parts numbered together.
+.reporting_code <- function(reporting) {
+  blocks <- split(seq_len(ncol(reporting)), (seq_len(ncol(reporting)) - 1L) %/% 50L)
+  code <- rep(0, nrow(reporting))
+  for (b in blocks) {
+    part <- as.vector(reporting[, b, drop = FALSE] %*% 2^(seq_along(b) - 1))
+    if (length(blocks) == 1L) return(part)
+    pair <- paste(code, match(part, unique(part)))
+    code <- match(pair, unique(pair))
+  }
+  code[rowSums(reporting) == 0] <- 0
+  code
+}
+
 # The median distance from each gauge to its nearest neighbour.
 .gauge_spacing <- function(gauges) {
   d <- as.matrix(stats::dist(cbind(gauges$x, gauges$y)))
@@ -431,14 +450,18 @@ print.pdm_rainfall <- function(x, ...) {
     idw = .idw(gx, gy, z, target$x, target$y, power),
     multiquadric = .multiquadric(gx, gy, z, target$x, target$y, c, smooth),
     conditional = {
-      if (all(z <= 0) && all(radar$gauges[ok] <= 0)) {
+      # Without the radar over a gauge there is nothing to set that gauge's rain against.
+      if (anyNA(radar$gauges[ok])) return(rep(NA_real_, length(target$x)))
+      merged <- if (all(z <= 0) && all(radar$gauges[ok] <= 0)) {
         radar$cells
-      } else if (all(radar$cells <= 0) && all(radar$gauges[ok] <= 0)) {
+      } else if (all(radar$cells <= 0, na.rm = TRUE) && all(radar$gauges[ok] <= 0)) {
         .multiquadric(gx, gy, z, target$x, target$y, c, smooth)
       } else {
         .multiquadric(gx, gy, z, target$x, target$y, c, smooth) + radar$cells -
           .multiquadric(gx, gy, radar$gauges[ok], target$x, target$y, c, smooth)
       }
+      merged[is.na(radar$cells)] <- NA
+      merged
     }
   )
   pmax(field, 0)
@@ -472,18 +495,4 @@ print.pdm_rainfall <- function(x, ...) {
   coef <- tryCatch(solve(a, c(z, 0)), error = function(e) NULL)
   if (is.null(coef)) return(rep(mean(z), length(tx)))
   drop(phi(tx, ty, gx, gy) %*% coef[seq_len(n)]) + coef[n + 1L]
-}
-
-# Ray casting: TRUE where a point lies inside the polygon.
-.point_in_polygon <- function(x, y, px, py) {
-  n <- length(px)
-  inside <- logical(length(x))
-  j <- n
-  for (i in seq_len(n)) {
-    crosses <- ((py[i] > y) != (py[j] > y)) &
-      (x < (px[j] - px[i]) * (y - py[i]) / (py[j] - py[i]) + px[i])
-    inside <- xor(inside, crosses)
-    j <- i
-  }
-  inside
 }
