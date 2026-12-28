@@ -66,8 +66,7 @@ remotes::install_github("JonPayneEA/reach.forcing")
 ```
 
 The search for events is compiled C, so installing from source needs a compiler (Rtools on Windows).
-`reach.hydro` draws the plots of events, the water balance and the flow's flags: load it, or `flode`,
-to use `plot()` on them.
+`plot()` and `autoplot()` draw events, the water balance and the flow's quality flags.
 
 Some readers need an optional package: `ncdf4` for H19 and long-term average grids, `nanoparquet` or
 `arrow` for processed H19, and `sf` for a boundary in a shapefile or GeoPackage.

@@ -92,3 +92,30 @@
   graphics::plot.new()
   key()
 }
+
+#' The colour of each reason an event is set aside
+#'
+#' [screen_events()] sets events aside for the reasons in its `flags` column. Each reason has one
+#' colour, the same in every figure and report.
+#'
+#' @return A named character vector of hex colours, one for each reason: `flagged_peak`,
+#'   `flagged_rise`, `flagged_rain`, `gaps`, `quickflow_above_rain` and `small_rise`.
+#' @examples
+#' event_flag_colours()
+#' @seealso [screen_events()], [plot.pdm_events()]
+#' @export
+event_flag_colours <- function() {
+  group <- reach.viz::flood_palette()
+  c(flagged_peak = group[["vermillion"]], flagged_rise = group[["orange"]],
+    flagged_rain = group[["sky"]], gaps = .colour("reference"),
+    quickflow_above_rain = group[["purple"]], small_rise = group[["green"]])
+}
+
+.set_aside_colour <- function(reason) unname(event_flag_colours()[reason])
+
+# One series of a chart, and the two ways to draw a chart's description.
+.layer <- function(...) reach.viz::flood_layer(...)
+
+.draw_base <- function(spec) reach.viz::flood_draw(spec)
+
+.draw_gg <- function(spec) reach.viz::flood_ggplot(spec)

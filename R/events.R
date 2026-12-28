@@ -685,7 +685,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   attr(out, "rain_min") <- rain_min
   attr(out, "dt") <- dt
   attr(out, "baseflow") <- totals$baseflow
-  .as_events(out)
+  as_events(out)
 }
 
 # How much of each rain window is rain. `wet_h` is the hours of steps above `rain_min`, and
@@ -725,8 +725,19 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
 # The compiled core, unless options(reach.forcing.engine = "r") asks for the R reference.
 .engine_wanted <- function() !identical(getOption("reach.forcing.engine", "auto"), "r")
 
-# Event tables carry the class pdm_events, so plot() finds its method in reach.hydro.
-.as_events <- function(x) {
+#' Mark a data frame as a table of events
+#'
+#' [find_events()] and [screen_events()] return marked tables, which `plot()` and `autoplot()` draw.
+#' Rebuilding one, or reading it back from a file, can lose the mark. This puts it back.
+#'
+#' @param x A data frame with one row for each event.
+#' @return `x`, with the class `pdm_events` added.
+#' @examples
+#' as_events(data.frame(rain_mm = c(12, 30), quickflow_mm = c(3, 14), runoff_ratio = c(0.25, 0.47)))
+#' @seealso [plot.pdm_events()]
+#' @export
+as_events <- function(x) {
+  .check(is.data.frame(x), "x must be a data frame of events")
   class(x) <- unique(c("pdm_events", setdiff(class(x), "pdm_events")))
   x
 }

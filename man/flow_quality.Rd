@@ -37,7 +37,7 @@ A \code{pdm_flow_quality} list: \code{verdict}, \code{why}, \code{share} (the re
 \code{by_band} (\code{band}, \code{from_m3s}, \code{steps}, \code{flagged}, \code{share} and one column per code),
 \code{by_year} (\code{water_year}, such as \code{2023/24}, \code{steps}, \code{flagged}, \code{share}) and \code{record}
 (\code{time}, \code{flow}, \code{flagged} and \code{missing} at each step, for the record plot). \code{plot()} and
-\code{autoplot()} draw it: see \code{reach.hydro::plot.pdm_flow_quality()}.
+\code{autoplot()} draw it: see \code{\link[=plot.pdm_flow_quality]{plot.pdm_flow_quality()}}.
 }
 \description{
 A flow record's quality codes (Good, Suspect, Estimated, Unchecked and the like) say which
