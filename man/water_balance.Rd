@@ -82,7 +82,7 @@ the \strong{baseflow index}, the share of flow under the baseflow line of \code{
 line follows the flow between events, so the index is close to, but not the same as, the
 UK's standard baseflow index from five-day minima: about 0.2 on clay, 0.9 on chalk.
 
-With \code{reach.hydro} loaded, \code{plot()} and \code{ggplot2::autoplot()} draw it.
+\code{plot()} and \code{ggplot2::autoplot()} draw it: see \code{\link[=plot.pdm_water_balance]{plot.pdm_water_balance()}}.
 }
 \examples{
 # Four made-up years: rain every third day, and flow that is 40 per cent of the rain

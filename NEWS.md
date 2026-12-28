@@ -1,3 +1,13 @@
+# reach.forcing 0.10.0
+
+- **Events, the water balance and the flow's quality flags now draw without `reach.hydro`.** Their
+  `plot()` and `autoplot()` methods move here, to the package that makes the results. The charts
+  are unchanged. With an older `reach.hydro` (before 0.86.0) both packages hold them, which does
+  no harm.
+- `event_flag_colours()` gives the colour of each reason an event is set aside.
+- `as_events()` marks a data frame as a table of events, for one rebuilt or read back from a file.
+- `reach.viz` 0.4.0 or later is needed.
+
 # reach.forcing 0.9.0
 
 - **Charts take the Flode style from `reach.viz`.** This covers every figure in the rain comparison

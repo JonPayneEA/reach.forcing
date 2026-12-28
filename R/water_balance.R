@@ -37,7 +37,7 @@
 #' line follows the flow between events, so the index is close to, but not the same as, the
 #' UK's standard baseflow index from five-day minima: about 0.2 on clay, 0.9 on chalk.
 #'
-#' With `reach.hydro` loaded, `plot()` and `ggplot2::autoplot()` draw it.
+#' `plot()` and `ggplot2::autoplot()` draw it: see [plot.pdm_water_balance()].
 #'
 #' @param forcing Data frame of `time`, `rain` and `pet`, mm per step.
 #' @param observed Observed flow, m3/s, aligned with `forcing`.

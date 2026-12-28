@@ -45,7 +45,7 @@
 #'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code),
 #'   `by_year` (`water_year`, such as `2023/24`, `steps`, `flagged`, `share`) and `record`
 #'   (`time`, `flow`, `flagged` and `missing` at each step, for the record plot). `plot()` and
-#'   `autoplot()` draw it: see `reach.hydro::plot.pdm_flow_quality()`.
+#'   `autoplot()` draw it: see [plot.pdm_flow_quality()].
 #' @examples
 #' time <- seq(as.POSIXct("2020-10-01", tz = "UTC"), by = "hour", length.out = 24 * 365)
 #' set.seed(1)
