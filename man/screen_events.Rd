@@ -18,7 +18,8 @@ screen_events(
   max_flagged_rain = 0,
   rain_good_codes = NULL,
   exclude = c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak",
-    "flagged_rise", "flagged_rain")
+    "flagged_rise", "flagged_rain", "missing_rain"),
+  max_missing_rain = 0
 )
 }
 \arguments{
@@ -53,6 +54,9 @@ flagged. 0 leaves out an event with any flagged rain step.}
 \code{NULL}, the default, uses \code{good_codes}.}
 
 \item{exclude}{Flags that leave an event out (\code{use = FALSE}).}
+
+\item{max_missing_rain}{Largest share of the rain window that may be missing. 0 leaves out an
+event with any missing rain step.}
 }
 \value{
 \code{events} with \code{rise_ratio} (the peak's rise above the baseflow beneath it, over that
@@ -69,7 +73,8 @@ can leave them out and a reviewer can see why.
    Flag \tab Meaning \tab Leaves the event out by default \cr
    \code{small_rise} \tab The peak rises less than \code{min_rise} times the baseflow beneath it \tab Yes \cr
    \code{quickflow_above_rain} \tab More quick flow than rain (runoff ratio above \code{max_ratio}) \tab Yes \cr
-   \code{gaps} \tab More than \code{max_gap} of the flow window is missing \tab Yes \cr
+   \code{gaps} \tab More than \code{max_gap} of the flow window is missing, or the flow at either end of it, where the baseflow line starts and ends \tab Yes \cr
+   \code{missing_rain} \tab More than \code{max_missing_rain} of the rain window is missing \tab Yes \cr
    \code{flagged_peak} \tab The peak step carries a quality code that is not good (\code{quality} given) \tab Yes \cr
    \code{flagged_rise} \tab More than \code{max_flagged_rise} of the steps from the start of the rise to the peak are flagged or missing (\code{quality} given) \tab Yes \cr
    \code{flagged_rain} \tab More than \code{max_flagged_rain} of the steps of the event's rain window carry a rain quality code that is not good (\code{rain_quality} given) \tab Yes \cr
@@ -95,6 +100,11 @@ owner of the record marked as estimated is not an observation of that storm: rai
 donor gauge several kilometres away can miss the burst that drove the peak. Give \code{rain_quality},
 the rain's code at each step, and an event with any flagged step in its rain window (more than
 \code{max_flagged_rain} of them) is left out. Rain flagged outside the events is not touched here.
+
+Missing rain counts as zero in \code{\link[=find_events]{find_events()}}, so an event with any has too little rain and too
+high a runoff ratio, and \code{missing_rain} leaves it out. Rain filled in before the events were
+found is not missing: give its codes as \code{rain_quality} instead. A storm that was missed
+altogether makes no event, so nothing here can flag it.
 
 A peak above the highest gauged flow is flagged but kept: the rating may get its size wrong,
 but rarely its timing, and these are usually the events that matter most. Add

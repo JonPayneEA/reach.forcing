@@ -43,9 +43,9 @@ files:
 period:
   period_from: "2015-10-01"
   period_to: "2024-10-01"
-  # The years the water balance and its plots are counted in: 1 for calendar years (January
-  # to December, as H19 is stored), 10 for water years (from 09:00 GMT on 1 October).
-  year_start_month: 1
+  # The years the water balance and its plots are counted in: 10 for water years (from 09:00 GMT
+  # on 1 October), 1 for calendar years (January to December, as H19 is stored).
+  year_start_month: 10
 
 # The rain gauges, from the EA Hydrology API with reach.io (gauge_source hydrology_api).
 #   1. Leave gauge_ids empty and run: every 15-minute rain gauge within search_radius_km of

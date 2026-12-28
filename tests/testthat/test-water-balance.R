@@ -126,3 +126,17 @@ test_that("water years start at 09:00 GMT, and daily values go by their date", {
   forcing <- data.frame(time = time, rain = 1, pet = 0.1)
   expect_equal(water_balance(forcing, rep(1, 730), area_km2 = 10)$years$steps, c(365, 365))
 })
+
+# Guards: a record or a year with no step holding rain, evaporation and flow together gave
+# "missing value where TRUE/FALSE needed"
+test_that("nothing to balance is said plainly, and an empty year is incomplete", {
+  time <- seq(as.POSIXct("2019-10-01", tz = "UTC"), by = "day", length.out = 731)
+  forcing <- data.frame(time = time, rain = 4, pet = 3)
+  expect_error(water_balance(forcing, rep(NA_real_, 731), area_km2 = 20), "No step has rain")
+  # The first water year, 366 days, has no flow; the second has 1 mm a day.
+  flow <- rep(20 / (3.6 * 24), 731)
+  flow[1:366] <- NA
+  w <- water_balance(forcing, flow, area_km2 = 20, min_complete = 0)
+  expect_identical(w$years$flags, c("incomplete", ""))
+  expect_equal(w$years$runoff_ratio[2], 0.25)
+})

@@ -199,7 +199,7 @@ print.pdm_variogram <- function(x, ...) {
   kriged <- method %in% c("kriging", "ked")
   se <- if (kriged) rep(NA_real_, steps)
   reporting <- is.finite(gauge_rain)
-  code <- as.vector(reporting %*% 2^(seq_len(n) - 1))
+  code <- .reporting_code(reporting)
   wsum <- sum(cells$w)
   gamma_bb <- if (kriged) .gamma_block(cells, variogram)
   db <- if (!is.null(drift_cells)) sum(cells$w * drift_cells) / wsum

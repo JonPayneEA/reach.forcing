@@ -54,10 +54,10 @@
 #'   `reach.basin::saar_adjusted_weights()` gives; otherwise none. Every gauge with a weight
 #'   needs one.
 #' @return A data frame with one row per step: `rain_mm`; `source`, one of `"blend"` (at least
-#'   one gauge reported), `"h19_fallback"` (no gauge, H19 alone), `"h19_cold"` (below the
-#'   threshold), `"cold_gauges"` (below the threshold with no H19, falling back to the gauges)
-#'   or `"missing"`; `gauges_reporting`; and `weight_present`, the share of the total gauge
-#'   weight that reported.
+#'   one gauge with a weight reported), `"h19_fallback"` (no such gauge, H19 alone), `"h19_cold"`
+#'   (below the threshold), `"cold_gauges"` (below the threshold with no H19, falling back to the
+#'   gauges) or `"missing"`; `gauges_reporting`, counting only gauges with a weight; and
+#'   `weight_present`, the share of the total gauge weight that reported.
 #' @examples
 #' rain <- cbind(A = c(1, 2, NA, NA), B = c(3, NA, 2, NA))
 #' operational_rain(rain, weights = c(A = 0.6, B = 0.4), h19 = c(2, 2, 2, 5),
@@ -99,7 +99,8 @@ operational_rain <- function(gauge_rain, weights, h19 = NULL, temperature = NULL
   h19_part <- ifelse(has_h19, h19_weight * h19, 0)
   denominator <- gauge_weight + h19_w
   warm <- ifelse(denominator > 0, (gauge_sum + h19_part) / denominator, NA_real_)
-  n_gauges <- rowSums(present)
+  # A gauge with no weight adds nothing, so it does not make a blend.
+  n_gauges <- rowSums(present & w > 0)
 
   source <- ifelse(n_gauges > 0, "blend", ifelse(has_h19, "h19_fallback", "missing"))
   rain <- warm

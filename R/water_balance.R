@@ -86,6 +86,8 @@ water_balance <- function(forcing, observed, area_km2, water_year_start = 10,
   dt <- as.numeric(stats::median(diff(time)), units = "hours")
   to_mm <- dt * 3.6 / area_km2
   ok <- is.finite(observed) & is.finite(forcing$rain) & is.finite(forcing$pet)
+  .check(any(ok), paste("No step has rain, potential evaporation and flow together, so there is",
+                        "no balance"))
   year <- reach.utils::record_water_year(time, water_year_start)
   # A year is complete when its present steps cover a whole year, so a part year at either end
   # of the record is reported but not judged against whole ones.
@@ -154,12 +156,14 @@ water_balance <- function(forcing, observed, area_km2, water_year_start = 10,
   typical <- stats::median(rows$runoff_ratio[rows$complete >= min_complete], na.rm = TRUE)
   rows$flags <- vapply(seq_len(nrow(rows)), function(i) {
     r <- rows[i, ]
-    if (r$complete < min_complete) return("incomplete")
+    if (r$complete < min_complete || r$complete == 0) return("incomplete")
     out <- c(
-      if (r$runoff_ratio > 1) "flow above rain",
-      if (r$loss_over_pet > 1 + energy_margin) "loss above potential evaporation",
+      if (isTRUE(r$runoff_ratio > 1)) "flow above rain",
+      if (isTRUE(r$loss_over_pet > 1 + energy_margin)) "loss above potential evaporation",
       if (is.finite(tolerance) && is.finite(typical) &&
-            abs(r$runoff_ratio / typical - 1) > tolerance) "runoff ratio apart from other years"
+            isTRUE(abs(r$runoff_ratio / typical - 1) > tolerance)) {
+        "runoff ratio apart from other years"
+      }
     )
     paste(out, collapse = "; ")
   }, character(1))

@@ -77,9 +77,40 @@ test_that("the merges' missing and dry steps", {
   expect_equal(m$h19_multiquadric, c(0, NA))
   k <- .rain_ked_merge(kept, G, time, located, variogram = NULL)
   expect_equal(k$h19_ked, c(0, NA))
-  expect_identical(.rain_merge_key("g1", data.frame(x = 1, y = 2), G, "p", time, "f.nc"),
-                   paste(c("g1", "1.0", "2.0", "0", "0", "p",
-                           format(range(time)), "f.nc"), collapse = "|"))
+})
+
+# Guards: a kept merge or extract was reused after the boundary, a gauge's place or the times of
+# its rain had changed, since the keys held only the rain's totals, the names and the files
+test_that("the keys of the kept radar change with everything it was made from", {
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 900 * (0:3)
+  g <- data.frame(x = c(1, 5), y = c(2, 6))
+  G <- cbind(g1 = c(0, 1, 2, 0), g2 = c(1, 1, 0, 0))
+  key <- function(G. = G, g. = g, extract = "e") {
+    .rain_merge_key(c("g1", "g2"), g., G., 1000, time, extract)
+  }
+  expect_identical(key(), key())
+  # The same rain a step later: the same total and gaps, another series.
+  late <- G
+  late[, 1] <- c(0, 0, 1, 2)
+  expect_identical(colSums(late), colSums(G))
+  expect_false(identical(key(late), key()))
+  moved <- g
+  moved$x[2] <- 5.5
+  expect_false(identical(key(g. = moved), key()))
+  expect_false(identical(key(extract = "f"), key()))
+
+  file <- tempfile("radar-")
+  on.exit(unlink(file), add = TRUE)
+  writeLines("one", file)
+  square <- data.frame(x = c(0, 9, 9, 0), y = c(0, 0, 9, 9))
+  extract <- function(g. = g, b = square) .rain_extract_key(c("g1", "g2"), g., b, file)
+  before <- extract()
+  expect_identical(extract(), before)
+  expect_false(identical(extract(b = transform(square, x = x / 3)), before))
+  expect_false(identical(extract(g. = moved), before))
+  # A file replaced by another under the same name.
+  writeLines("another", file)
+  expect_false(identical(extract(), before))
 })
 
 # Guards: the daily factor, held within 0.2 to 5, and left at 1 under 1 mm of radar

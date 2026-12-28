@@ -19,13 +19,16 @@ find_events(
   max_rain_gap_h = NULL,
   foot = TRUE,
   join_rain = TRUE,
-  same_step = TRUE
+  same_step = TRUE,
+  fill_gap_h = 3
 )
 }
 \arguments{
-\item{rain}{Rain per step (mm). Missing values count as zero.}
+\item{rain}{Rain per step (mm). Missing values count as zero, so an event with any has too little
+rain: \code{rain_missing} gives their share, and \code{\link[=screen_events]{screen_events()}} leaves the event out.}
 
-\item{flow}{Flow per step, m3/s (or any units if \code{area_km2} is not given).}
+\item{flow}{Flow per step, m3/s (or any units if \code{area_km2} is not given). Short gaps are filled
+(see \code{fill_gap_h}); in a longer one the flow stays missing.}
 
 \item{time}{Optional times of the steps, carried into the result.}
 
@@ -52,7 +55,8 @@ their rain, peak and volumes are worked out afresh. This is the default. \code{F
 an event per burst of rain.}
 
 \item{separation, trough}{The independence rule: the least gap between peaks, in response
-times, and the share of the smaller peak the flow must fall below between them.}
+times, and the share of the smaller peak the flow must fall below between them. Missing flow is
+no evidence of a fall.}
 
 \item{recession}{How far down its recession a flow window must run, as the share of the rise
 (peak minus the flow at the window's start) the flow must have fallen to. DMCA-ESR ends a
@@ -87,13 +91,20 @@ lost. With \code{TRUE} (the default) the two are one event before that rule is a
 event and the next when its flow is still rising as the next begins to respond: the published
 method drops the first, with its rain and any flood within it. \code{FALSE} follows the published
 method. For its events unchanged, also set \code{same_step = FALSE}, \code{independent = FALSE},
-\code{recession = NULL} and \code{foot = FALSE}.}
+\code{recession = NULL}, \code{foot = FALSE} and \code{fill_gap_h = 0}.}
 
 \item{same_step}{Start the flow window at the foot of the rise when the flow rises within the
 step its rain starts in, as it often does in daily data. That foot is one step before the
 rain. DMCA-ESR looks for a rise only from the rain's first step on, so it starts such a window
 at the next rise, after the peak, or drops the event. With \code{TRUE} (the default) the peak is
 inside the window. \code{FALSE} follows the published method.}
+
+\item{fill_gap_h}{Longest gap in the flow, in hours, filled by a straight line between the flows
+either side before the events are found and their volumes added up. The published method counts
+missing flow as zero, so one missing step can end a flood early. The default is 3 hours. A
+filled step is never above the measured flow either side of it, so it is never the peak. The
+baseflow line stays missing there, and \code{\link[=screen_events]{screen_events()}} still counts it as a gap. 0 fills
+nothing, as the published method.}
 }
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
@@ -102,7 +113,9 @@ when \code{time} is given, \code{rain_wet_h} (hours in the rain window with rain
 \code{rain_gap_h} (its longest dry run), \code{rain_trimmed_mm} (rain cut from the window by
 \code{max_rain_gap_h}, 0 without it), \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
 window), and with \code{area_km2}, \code{flow_mm} and \code{quickflow_mm} (flow above the baseflow line)
-and \code{runoff_ratio} (quick flow over rain). Attributes: \code{response} (from
+and \code{runoff_ratio} (quick flow over rain). Both are missing where the flow is missing at either
+end of the flow window, since the baseflow line starts and ends there. \code{rain_missing} and
+\code{flow_missing} are the shares of each window with no measurement. Attributes: \code{response} (from
 \code{\link[=response_time_dmca]{response_time_dmca()}}), \code{rain_min}, \code{dt} and \code{baseflow}, the baseflow line.
 }
 \description{

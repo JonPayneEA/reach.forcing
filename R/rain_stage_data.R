@@ -631,14 +631,15 @@
     # The radar read from the daily files is kept for later runs: radar_extract.csv holds the
     # catchment average and the radar over each gauge; radar_cells.rds holds the radar in every
     # catchment cell and in each gauge's cell, which is all the conditional merge needs. A later
-    # run with the same files and gauges reads none of the files again.
+    # run with the same files, boundary and gauges, by radar_extract_key.txt, reads none of the
+    # files again.
     cache <- .rain_out(output_folder, "radar_extract.csv")
     cache_files <- .rain_out(output_folder, "radar_extract_files.txt")
     cells_file <- .rain_out(output_folder, "radar_cells.rds")
-    cached <- file.exists(cache) && file.exists(cache_files) &&
-      identical(sort(readLines(cache_files)), sort(radar_files)) &&
-      identical(setdiff(names(data.table::fread(cache, nrows = 0)), c("time", "h19", "h19_multiquadric")),
-                paste0("radar_at_", gauge_names)) &&
+    extract_key_file <- .rain_out(output_folder, "radar_extract_key.txt")
+    extract_key <- .rain_extract_key(gauge_names, gauges, boundary, radar_files)
+    cached <- file.exists(cache) && file.exists(extract_key_file) &&
+      identical(readLines(extract_key_file), extract_key) &&
       (!(conditional || want_ked) || file.exists(cells_file))
 
     if (cached) {
@@ -648,6 +649,8 @@
     } else {
       # With the layouts, the reader moves each file's times to the start of their step and puts
       # its values in mm per step, by that file's own layout.
+      # The key goes first, so a run stopped part way never leaves an old key beside new files.
+      unlink(extract_key_file)
       h <- h19_radar(radar_files, extent, layouts = radar_layouts)
       # The 3 x 3 cells around each gauge: a gauge and the cell it sits in rarely line up. The
       # cell each gauge sits in, for the conditional merge. Every radar step: the catchment
@@ -675,6 +678,7 @@
       extract$time <- as.POSIXct(extract$time, tz = "UTC")
       if (keep_cells) saveRDS(radar_read$cells, cells_file)
       writeLines(radar_files, cache_files)
+      writeLines(extract_key, extract_key_file)
     }
 
     # The conditional merge, from the cells kept. It depends on the gauges' rain (and any
@@ -684,10 +688,9 @@
       merge_file <- .rain_out(output_folder, "radar_merge.csv")
       merge_key_file <- .rain_out(output_folder, "radar_merge_key.txt")
       merge_key <- .rain_merge_key(gauge_names, gauges, G,
-                                           format(multiquadric_c, digits = 12), grid$time,
-                                           readLines(cache_files))
+                                           multiquadric_c, grid$time, extract_key)
       reuse <- file.exists(merge_file) && file.exists(merge_key_file) &&
-        identical(paste(readLines(merge_key_file), collapse = "|"), merge_key)
+        identical(readLines(merge_key_file), merge_key)
       if (reuse) {
         say("  using the conditional merge already worked out (%s)", basename(merge_file))
         merged <- data.table::fread(merge_file)
@@ -701,7 +704,7 @@
         data.table::fwrite(merged[, .(time = format(time, "%Y-%m-%d %H:%M:%S", tz = "UTC"),
                           h19_multiquadric)],
                merge_file)
-        writeLines(strsplit(merge_key, "|", fixed = TRUE)[[1]], merge_key_file)
+        writeLines(merge_key, merge_key_file)
       }
     }
 
@@ -714,10 +717,10 @@
       ked_key_file <- .rain_out(output_folder, "radar_ked_key.txt")
       ked_key <- .rain_merge_key(
         gauge_names, gauges, G,
-        format(unlist(rain_variogram[c("nugget", "partial_sill", "range")]), digits = 12),
-        grid$time, readLines(cache_files))
+        as.numeric(unlist(rain_variogram[c("nugget", "partial_sill", "range")])),
+        grid$time, extract_key)
       reuse_ked <- file.exists(ked_file) && file.exists(ked_key_file) &&
-        identical(paste(readLines(ked_key_file), collapse = "|"), ked_key)
+        identical(readLines(ked_key_file), ked_key)
       if (reuse_ked) {
         say("  using the kriging with the radar already worked out (%s)", basename(ked_file))
         ked <- data.table::fread(ked_file)
@@ -729,7 +732,7 @@
         data.table::fwrite(ked[, .(time = format(time, "%Y-%m-%d %H:%M:%S", tz = "UTC"),
                        h19_ked, h19_ked_se)],
                ked_file)
-        writeLines(strsplit(ked_key, "|", fixed = TRUE)[[1]], ked_key_file)
+        writeLines(ked_key, ked_key_file)
       }
       built$ked_h19 <- onto_grid(ked$h19_ked, ked$time)
       built_se$ked_h19 <- onto_grid(ked$h19_ked_se, ked$time)

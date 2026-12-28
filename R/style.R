@@ -99,7 +99,8 @@
 #' colour, the same in every figure and report.
 #'
 #' @return A named character vector of hex colours, one for each reason: `flagged_peak`,
-#'   `flagged_rise`, `flagged_rain`, `gaps`, `quickflow_above_rain` and `small_rise`.
+#'   `flagged_rise`, `flagged_rain`, `missing_rain`, `gaps`, `quickflow_above_rain` and
+#'   `small_rise`.
 #' @examples
 #' event_flag_colours()
 #' @seealso [screen_events()], [plot.pdm_events()]
@@ -107,7 +108,7 @@
 event_flag_colours <- function() {
   group <- reach.viz::flood_palette()
   c(flagged_peak = group[["vermillion"]], flagged_rise = group[["orange"]],
-    flagged_rain = group[["sky"]], gaps = .colour("reference"),
+    flagged_rain = group[["sky"]], missing_rain = group[["blue"]], gaps = .colour("reference"),
     quickflow_above_rain = group[["purple"]], small_rise = group[["green"]])
 }
 

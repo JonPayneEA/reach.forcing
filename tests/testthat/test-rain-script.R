@@ -114,9 +114,9 @@ test_that("the rain comparison builds the averages chosen in rain_methods", {
   expect_true(any(grepl("Not built, though asked for:", code, fixed = TRUE)))
 })
 
-test_that("the rain comparison counts its years from the month set, calendar years by default", {
+test_that("the rain comparison counts its years from the month set, water years by default", {
   code <- rain_code()
-  expect_identical(rain_defaults()$year_start_month, 1)
+  expect_identical(rain_defaults()$year_start_month, 10)
   expect_true(any(grepl("water_year_start = year_start_month", code, fixed = TRUE)))
 })
 

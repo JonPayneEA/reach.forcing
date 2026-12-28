@@ -4,23 +4,15 @@
 \alias{h19_radar}
 \title{Gridded H19 radar for merging with gauges}
 \usage{
-h19_radar(
-  files,
-  extent,
-  varname = NULL,
-  fallback_crs = "EPSG:27700",
-  layouts = NULL
-)
+h19_radar(files, extent, varname = NULL, layouts = NULL)
 }
 \arguments{
 \item{files}{Paths of the daily NetCDF files, in any order; they are sorted by time.}
 
-\item{extent}{Numeric \code{c(xmin, xmax, ymin, ymax)} in British National Grid metres.}
+\item{extent}{Numeric \code{c(xmin, xmax, ymin, ymax)} in British National Grid metres, the
+coordinates the files' own grid is read in.}
 
 \item{varname}{Name of the radar variable; by default found in each file among the H19 names.}
-
-\item{fallback_crs}{Kept for compatibility; not used. The grid is read in the files' own
-coordinates, British National Grid metres.}
 
 \item{layouts}{Optional result of \code{\link[=h19_layouts]{h19_layouts()}} for these files. Given it, each file's
 times are moved to the start of their step and its values put in mm per step, by the

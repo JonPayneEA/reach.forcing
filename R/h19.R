@@ -50,10 +50,9 @@
 #' Cells with no radar value are `NA`, and a merged step that needs one is `NA`.
 #'
 #' @param files Paths of the daily NetCDF files, in any order; they are sorted by time.
-#' @param extent Numeric `c(xmin, xmax, ymin, ymax)` in British National Grid metres.
+#' @param extent Numeric `c(xmin, xmax, ymin, ymax)` in British National Grid metres, the
+#'   coordinates the files' own grid is read in.
 #' @param varname Name of the radar variable; by default found in each file among the H19 names.
-#' @param fallback_crs Kept for compatibility; not used. The grid is read in the files' own
-#'   coordinates, British National Grid metres.
 #' @param layouts Optional result of [h19_layouts()] for these files. Given it, each file's
 #'   times are moved to the start of their step and its values put in mm per step, by the
 #'   file's own layout: an archive whose time stamp changed part way through would otherwise
@@ -80,8 +79,7 @@
 #' }
 #' @seealso [h19_layouts()], [merge_rainfall()], [catchment_mask()]
 #' @export
-h19_radar <- function(files, extent, varname = NULL, fallback_crs = "EPSG:27700",
-                      layouts = NULL) {
+h19_radar <- function(files, extent, varname = NULL, layouts = NULL) {
   .check(requireNamespace("ncdf4", quietly = TRUE), "Reading H19 needs the ncdf4 package")
   .check(is.character(files) && length(files) > 0 && all(file.exists(files)),
          "files must be paths of existing NetCDF files")

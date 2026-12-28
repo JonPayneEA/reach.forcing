@@ -44,8 +44,8 @@ worked out at each lag from \code{-max_lag_h} to \code{max_lag_h}. A positive la
 stamps are later than the reference's. The best lag counts only if its correlation beats the
 correlation at lag 0 by \code{margin}; otherwise the period is in step. Then:
 \itemize{
-\item \strong{logged in local time}: late by an hour (to within a step) in summer time, in step in
-winter time;
+\item \strong{logged in local time}: late by an hour (to within a step, or half an hour if that is
+less) in summer time, in step in winter time;
 \item \strong{an hour out in summer time}: any other one-hour lag in summer time alone, such as an
 early one, which points at the reference being in local time;
 \item \strong{stamped at the step's end}: late by one step in both;

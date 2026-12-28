@@ -148,3 +148,42 @@ test_that("the rain codes have their own good set, separate from the flow's", {
   expect_error(screen_events(e, f$flow, rain_quality = rain_q, rain_good_codes = 1),
                "rain_good_codes must be text")
 })
+
+# ---- Missing rain and flow -----------------------------------------------------------------
+
+# Guards: missing rain counts as zero, so the event had too little rain and nothing said so
+test_that("an event with missing rain is left out", {
+  d <- river(24 * 120, 4)
+  whole <- find_events(d$rain, d$flow, dt = 1, area_km2 = 20)
+  e <- which(whole$rain_end - whole$rain_start >= 3 & seq_len(nrow(whole)) > 1)[1]
+  rain <- d$rain
+  # The step after the event's first wet one: the window still starts and ends in the same place.
+  rain[whole$rain_start[e] + 1L] <- NA
+  ev <- find_events(rain, d$flow, dt = 1, area_km2 = 20)
+  k <- which(ev$rain_start == whole$rain_start[e])
+  expect_equal(ev$rain_missing[k], 1 / (ev$rain_end[k] - ev$rain_start[k] + 1))
+  expect_true(all(ev$rain_missing[-k] == 0))
+  s <- screen_events(ev, d$flow, min_rise = 0)
+  expect_match(s$flags[k], "missing_rain")
+  expect_false(s$use[k])
+  expect_false(any(grepl("missing_rain", s$flags[-k])))
+  expect_false(any(grepl("missing_rain", screen_events(ev, d$flow, max_missing_rain = 1)$flags)))
+  expect_true(screen_events(ev, d$flow, min_rise = 0, exclude = "gaps")$use[k])
+  expect_error(screen_events(ev, d$flow, max_missing_rain = 2), "max_missing_rain")
+})
+
+# Guards: a window ending in a long gap has no baseflow line, however short the gap's share
+test_that("an event is left out when the flow is missing at an end of its window", {
+  d <- river(24 * 120, 4)
+  ev <- find_events(d$rain, d$flow, dt = 1, area_km2 = 20)
+  flow <- d$flow
+  flow[ev$flow_end[2]] <- NA
+  # One step is under a tenth of the window. Filled when the events were found, it is no fault...
+  expect_lt(1 / (ev$flow_end[2] - ev$flow_start[2] + 1), 0.1)
+  expect_false(grepl("gaps", screen_events(ev, flow, min_rise = 0)$flags[2]))
+  # ...but with nothing filled the event is left out.
+  attr(ev, "fill_gap_h") <- 0
+  s <- screen_events(ev, flow, min_rise = 0)
+  expect_match(s$flags[2], "gaps")
+  expect_false(s$use[2])
+})
