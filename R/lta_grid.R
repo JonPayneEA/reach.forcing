@@ -119,11 +119,17 @@ lta_at <- function(lta, x, y) {
   .check(inherits(lta, "pdm_lta_grid"), "lta must come from read_lta_grid()")
   .check(is.numeric(x) && is.numeric(y) && length(x) == length(y),
          "x and y must be numbers of the same length")
-  half <- if (is.finite(lta$cell)) lta$cell / 2 else Inf
+  # A cell's own width and height; a grid one cell across takes the other's.
+  half_of <- function(centres) {
+    size <- if (length(centres) > 1) diff(centres[1:2]) else lta$cell
+    if (is.finite(size)) size / 2 else Inf
+  }
+  half_x <- half_of(lta$x)
+  half_y <- half_of(lta$y)
   vapply(seq_along(x), function(k) {
     i <- which.min(abs(lta$x - x[k]))
     j <- which.min(abs(lta$y - y[k]))
-    if (abs(lta$x[i] - x[k]) > half || abs(lta$y[j] - y[k]) > half) NA_real_ else
+    if (abs(lta$x[i] - x[k]) > half_x || abs(lta$y[j] - y[k]) > half_y) NA_real_ else
       lta$values[i, j]
   }, numeric(1))
 }

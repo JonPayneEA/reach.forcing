@@ -18,7 +18,7 @@ coordinates the files' own grid is read in.}
 times are moved to the start of their step and its values put in mm per step, by the
 file's own layout: an archive whose time stamp changed part way through would otherwise
 put the last step before the change and the first after it at the same time. Without it,
-times and values are as the files hold them.}
+the values are still put in mm per step, but the times are as the files hold them.}
 }
 \value{
 A list of class \code{pdm_h19} with \code{grid} (cell-centre \code{x} and \code{y}, both increasing),

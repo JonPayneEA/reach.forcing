@@ -371,3 +371,17 @@ test_that("h19_processed reads one polygon from the yearly extracts", {
                "closest IDs: 02_10_Southern")
   expect_error(h19_processed(dir, "B", "2018-01-01", "2018-01-02"), "No H19_YYYY")
 })
+
+# Guard: 4 mm an hour was read as 4 mm in 15 minutes, four times too much
+test_that("h19_radar puts mm an hour in mm a step without being given layouts", {
+  skip_if_not_installed("ncdf4")
+  box <- c(300000, 306000, 140000, 145000)
+  hourly <- file.path(tempfile("h19-"), "20240101.nc")
+  dir.create(dirname(hourly))
+  truth <- write_h19_day(hourly, "2024-01-01", units = "mm/h")
+  # Fifteen minutes is a quarter of an hour.
+  expect_equal(h19_radar(hourly, box)$radar(1), truth$values[, , 1] / 4)
+  other <- file.path(dirname(hourly), "20240102.nc")
+  write_h19_day(other, "2024-01-02", units = "inches")
+  expect_error(h19_radar(c(hourly, other), box), "20240102.nc.*'inches'")
+})

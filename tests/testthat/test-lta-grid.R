@@ -68,3 +68,15 @@ test_that("read_lta_grid() refuses a grid in other units or with more than one l
   expect_error(read_lta_grid(monthly), "more than one layer")
   expect_error(read_lta_grid(in_cm, extent = c(0, 1, 0, 1)), "not mm")
 })
+
+# Guard: the width of a cell was taken for its height
+test_that("lta_at() finds points in cells that are not square", {
+  # Cells 1 km wide and 5 km tall, covering 0 to 2 km east and 0 to 10 km north.
+  tall <- structure(list(x = c(500, 1500), y = c(2500, 7500), values = matrix(1:4, 2), cell = 1000,
+                         variable = "rainfall"), class = "pdm_lta_grid")
+  expect_equal(lta_at(tall, c(500, 1500, 500, 2100), c(100, 9900, 10100, 100)), c(1, 4, NA, NA))
+  # And the other way about: 5 km wide, 1 km tall.
+  wide <- structure(list(x = c(2500, 7500), y = c(500, 1500), values = matrix(1:4, 2), cell = 5000,
+                         variable = "rainfall"), class = "pdm_lta_grid")
+  expect_equal(lta_at(wide, c(100, 9900, 100), c(500, 1500, 2100)), c(1, 4, NA))
+})

@@ -1,3 +1,13 @@
+# reach.forcing 0.14.0
+
+* `h19_radar()` converts mm an hour to mm a step whether or not it is given `layouts`, and stops on units
+  it does not know. Without them it read mm an hour as mm a step, four times too much.
+* `balance_diagnosis()` takes a gap under 1% of the year's rain as closing, and says how much it let go
+  (`small_gap`). A flow half a millimetre over the range was an excess with the rain to blame.
+* The advice on leaving a gauge out warns where a gauge's clock is out, as that can make sound gauges look
+  harmful.
+* `lta_at()` finds points in cells that are not square.
+
 # reach.forcing 0.13.0
 
 - `annual_rain()` adds up each gauge's rain by water year, and `average_annual_rain()` gives its average

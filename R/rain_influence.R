@@ -103,6 +103,19 @@
   list(influence = influence, skipped = skipped, note = note)
 }
 
+# What to say beside the advice on leaving a gauge out where a gauge's clock is out (`clocks`, from
+# the checks stage); NULL where none is. A late gauge smears the average, so that taking out a
+# sound one can look like an improvement.
+.clock_caution <- function(clocks) {
+  if (is.null(clocks)) return(NULL)
+  out <- clocks$gauge[!clocks$verdict %in% c("in step", "not enough rain")]
+  if (!length(out)) return(NULL)
+  one <- length(out) == 1
+  sprintf(paste("The clock%s of %s %s out, which can make sound gauges look harmful: correct %s and",
+                "run again before leaving any gauge out."),
+          if (one) "" else "s", toString(out), if (one) "is" else "are", if (one) "it" else "them")
+}
+
 # The raw radar (`h19`) against the gauges by season, through radar_by_season(): on the radar
 # over each gauge against the gauge (`radar_pairs`, with month, gauge_mm and radar_mm) where
 # those were read, otherwise on the catchment, day by day, against `reference`, the best-ranked

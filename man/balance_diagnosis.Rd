@@ -19,7 +19,8 @@ balance_diagnosis(
   high_flow_excess = 0.2,
   omega = c(1.5, 3.5),
   min_complete = 0.9,
-  rating_band = NULL
+  rating_band = NULL,
+  small_gap = 0.01
 )
 }
 \arguments{
@@ -66,6 +67,9 @@ the flow from the lower and upper edges of a rating's bootstrap band, over the r
 stage, against its median. It covers the gaugings' sampling only. It is combined with the
 stage error from \code{record_check}, the two taken as independent (the square root of the sum
 of their squares).}
+
+\item{small_gap}{A gap smaller than this share of the year's rain is taken as closing: 1\% by
+default, 10 mm where 1,000 mm falls. It is reported as \code{ignored_mm}.}
 }
 \value{
 A \code{pdm_balance_diagnosis} list:
@@ -73,7 +77,8 @@ A \code{pdm_balance_diagnosis} list:
 \item{suspects}{One row per suspect, ranked: \code{suspect}, \code{verdict} (\code{"likely"},
 \code{"possible"}, \code{"unlikely"} or \code{"not assessed"}) and \code{evidence}.}
 \item{gap}{The mean year's rain, flow and potential evaporation (mm), the range of
-flow Fu's curve allows, the gap outside it and its kind (\code{"deficit"}, \code{"excess"},
+flow Fu's curve allows, the gap outside it (\code{ignored_mm} where
+it was too small to count) and its kind (\code{"deficit"}, \code{"excess"},
 \code{"closes"}, or \code{"not assessed"} without a complete year), the bounds from rain and
 flow, the gap left once each and both are taken off, and the rainfall factors the
 balance allows (\code{fc_water_low}, \code{fc_water_high}: those that put the flow inside Fu's

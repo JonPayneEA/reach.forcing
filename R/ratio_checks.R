@@ -16,12 +16,12 @@
 #'
 #' The month-by-month ratio of a gauge to a reference (its HadUK-Grid cell, its H19 pixel or the
 #' mean of its neighbours) should be steady. A typical ratio away from one, a trend or a step in
-#' it marks a gauge that has changed, not the weather. Ratios are taken in logs, `r = log(G / R)`,
+#' it marks a gauge that has changed, not the weather. Ratios are taken in logs, `log(G / R)`,
 #' and reported as factors.
 #'
-#' - `typical_ratio`: `exp(median(r))`, with a bootstrap interval over water years; flagged
+#' - `typical_ratio`: the exponential of the median log ratio, with a bootstrap interval over water years; flagged
 #'   when the whole interval lies outside `limits`.
-#' - `spread`: the median absolute deviation of `r`; reported, not flagged.
+#' - `spread`: the median absolute deviation of the log ratio; reported, not flagged.
 #' - `winter_summer`: the typical ratio in December to February over that in June to August;
 #'   flagged below `limits[1]`, as winter under-catch.
 #' - `trend`: Sen's slope of the annual log ratio, as per cent a decade; flagged beyond

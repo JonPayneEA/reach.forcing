@@ -663,7 +663,8 @@
                                              diagnosis$gap$gap_mm),
                            excess = sprintf("The flow is %.0f mm a year over the range.",
                                             diagnosis$gap$gap_mm),
-                           closes = "The flow is inside the range: the balance closes.",
+                           closes = sprintf("The flow is inside the range%s: the balance closes.",
+                                            .ignored_text(diagnosis$gap)),
                            paste("No complete year was compared, so the balance was not",
                                  "judged: over part of a year, water going into or out of",
                                  "storage looks like a loss or a gain. The rating's evidence",
@@ -767,6 +768,7 @@
            } else {
              "No gauge harms an average recommended for calibration."
            }, nrow(harm) == 0),
+           if (!is.null(.clock_caution(clocks))) alert(.clock_caution(clocks), FALSE),
            in_summary(report_table(influence[, intersect(c("average", "gauge", "km_outside",
                                                            "d_runoff_ratio", "d_response_r",
                                                            "d_missed_pct", "verdict"),
