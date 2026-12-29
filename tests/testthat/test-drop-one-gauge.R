@@ -52,3 +52,15 @@ test_that("a gauge whose rain its neighbours carry adds little", {
   expect_equal(r$d_response_r, 0)
   expect_error(gauge_influence(list(full = truth), flow, floods, 0, 1, 10), "named list")
 })
+
+# Guard: a gauge three hours late made the sound gauges look harmful, with nothing said
+test_that("the advice on leaving a gauge out warns of a clock that is out", {
+  clocks <- data.frame(gauge = c("a", "b", "c"), verdict = c("in step", "late all year", "not enough rain"))
+  said <- .clock_caution(clocks)
+  expect_match(said, "The clock of b is out")
+  expect_match(said, "correct it")
+  expect_null(.clock_caution(clocks[c(1, 3), ]))
+  expect_null(.clock_caution(NULL))
+  clocks$verdict[1] <- "an hour late in summer"
+  expect_match(.clock_caution(clocks), "The clocks of a, b are out.*correct them")
+})

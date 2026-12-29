@@ -79,12 +79,15 @@
 #'   usual 2.6. Narrow it from neighbouring catchments where their balances are known.
 #' @param min_complete Share of a year's steps that must have flow and the reference rain for
 #'   the year to count.
+#' @param small_gap A gap smaller than this share of the year's rain is taken as closing: 1% by
+#'   default, 10 mm where 1,000 mm falls. It is reported as `ignored_mm`.
 #' @return A `pdm_balance_diagnosis` list:
 #'   \describe{
 #'     \item{suspects}{One row per suspect, ranked: `suspect`, `verdict` (`"likely"`,
 #'       `"possible"`, `"unlikely"` or `"not assessed"`) and `evidence`.}
 #'     \item{gap}{The mean year's rain, flow and potential evaporation (mm), the range of
-#'       flow Fu's curve allows, the gap outside it and its kind (`"deficit"`, `"excess"`,
+#'       flow Fu's curve allows, the gap outside it (`ignored_mm` where
+#'       it was too small to count) and its kind (`"deficit"`, `"excess"`,
 #'       `"closes"`, or `"not assessed"` without a complete year), the bounds from rain and
 #'       flow, the gap left once each and both are taken off, and the rainfall factors the
 #'       balance allows (`fc_water_low`, `fc_water_high`: those that put the flow inside Fu's
@@ -122,7 +125,7 @@
 balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference = 1L,
                               water_year_start = 10, undercatch = 0.05, record_check = NULL,
                               top_flow = NULL, high_flow_excess = 0.2, omega = c(1.5, 3.5),
-                              min_complete = 0.9, rating_band = NULL) {
+                              min_complete = 0.9, rating_band = NULL, small_gap = 0.01) {
   .check(inherits(time, "POSIXct"), "time must be POSIXct")
   n <- length(time)
   .check(is.numeric(flow) && length(flow) == n, "flow must be numeric, one value a step")
@@ -142,6 +145,7 @@ balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference
   .check(length(ref) == 1 && !is.na(ref) && ref >= 1 && ref <= length(rain),
          "reference must name or number one of the rain series")
   .check(.scalar(undercatch, 0), "undercatch must be a share, 0 or more")
+  .check(.scalar(small_gap, 0), "small_gap must be a share, 0 or more")
   .check(is.numeric(omega) && length(omega) == 2 && all(omega > 1) && omega[1] < omega[2],
          "omega must be two values of Fu's parameter above 1, the lower first")
   dt <- as.numeric(stats::median(diff(as.numeric(time)))) / 3600
@@ -179,6 +183,9 @@ balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference
   } else {
     "closes"
   }
+  # A gap this small is lost in the error of the rain, so it is not held against anything.
+  ignored <- switch(kind, deficit = q_low - Q, excess = Q - q_high, 0)
+  if (ignored > 0 && ignored < small_gap * P) kind <- "closes" else ignored <- 0
 
   # The rain's bounds: each series' mean year over the steps all of them cover, against the
   # reference's. Rain too high by up to the reference less the lowest; too low by up to the
@@ -224,7 +231,7 @@ balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference
   flow_bound <- zero_na(switch(kind, deficit = flow_low, excess = flow_high, NA_real_))
   gap <- data.frame(rain_mm = P, flow_mm = Q, pet_mm = E,
                     flow_range_low_mm = q_low, flow_range_high_mm = q_high,
-                    kind = kind, gap_mm = gap_at(0, 0),
+                    kind = kind, gap_mm = gap_at(0, 0), ignored_mm = ignored,
                     rain_could_be_high_mm = rain_high, rain_could_be_low_mm = rain_low,
                     flow_could_be_low_mm = flow_low, flow_could_be_high_mm = flow_high,
                     rating_could_be_low_mm = rating_up * Q,
@@ -452,6 +459,13 @@ fc_range <- function(diagnosis) {
 # Millimetres a year, as the evidence prints them.
 .mm_text <- function(x) sprintf("%.0f mm a year", x)
 
+# What to add where a small gap was let go.
+.ignored_text <- function(gap) {
+  if (!isTRUE(gap$ignored_mm > 0)) return("")
+  share <- 100 * gap$ignored_mm / gap$rain_mm
+  sprintf(", or as good as: %.0f mm outside it, under %.0f%% of the rain", gap$ignored_mm, max(1, ceiling(share)))
+}
+
 # The balance's gap in a sentence.
 .gap_text <- function(gap) {
   mm <- .mm_text
@@ -461,7 +475,8 @@ fc_range <- function(diagnosis) {
                                        mm(size), mm(gap$flow_range_low_mm)),
                      excess = sprintf("the flow is %s above the most Fu's curve allows (%s)",
                                       mm(size), mm(gap$flow_range_high_mm)),
-                     closes = "the flow is inside the range Fu's curve allows",
+                     closes = paste0("the flow is inside the range Fu's curve allows",
+                                     .ignored_text(gap)),
                      "no complete year, so the balance was not judged")
 }
 
@@ -652,9 +667,9 @@ print.pdm_balance_diagnosis <- function(x, ...) {
   } else {
     cat(sprintf(paste("Water balance over %d year(s): rain %.0f, flow %.0f, potential",
                       "evaporation %.0f mm a year; Fu's curve allows flow of %.0f to %.0f mm:",
-                      "%s (gap %.0f mm)\n"),
+                      "%s (gap %.0f mm)%s\n"),
                 g$years, g$rain_mm, g$flow_mm, g$pet_mm, g$flow_range_low_mm,
-                g$flow_range_high_mm, g$kind, g$gap_mm))
+                g$flow_range_high_mm, g$kind, g$gap_mm, .ignored_text(g)))
   }
   for (i in seq_len(nrow(x$suspects))) {
     cat(sprintf("  %-10s %s\n             %s\n", x$suspects$verdict[i], x$suspects$suspect[i],

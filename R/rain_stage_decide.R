@@ -362,10 +362,12 @@
     if (!is.null(influence) && any(influence$verdict == "harms" &
                                      influence$average == recommended$series[1])) {
       h <- influence[influence$verdict == "harms" & influence$average == recommended$series[1], ]
-      sprintf(paste("%s, the series to calibrate on, follows the river better without %s:",
-                    "check %s before calibrating, or rebuild the average without it."),
-              recommended$series[1], toString(h$gauge),
-              if (nrow(h) == 1) "that gauge" else "those gauges")
+      paste(c(sprintf(paste("%s, the series to calibrate on, follows the river better without %s:",
+                            "check %s before calibrating, or rebuild the average without %s."),
+                      recommended$series[1], toString(h$gauge),
+                      if (nrow(h) == 1) "that gauge" else "those gauges",
+                      if (nrow(h) == 1) "it" else "them"),
+              .clock_caution(clocks)), collapse = " ")
     },
     if (diagnosis$gap$kind %in% c("deficit", "excess") &&
         isTRUE(is.finite(diagnosis$gap$area_low_km2))) {

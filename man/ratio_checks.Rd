@@ -51,14 +51,14 @@ interval, where there is one), \code{n} (months or years used), \code{flag} (\co
 \description{
 The month-by-month ratio of a gauge to a reference (its HadUK-Grid cell, its H19 pixel or the
 mean of its neighbours) should be steady. A typical ratio away from one, a trend or a step in
-it marks a gauge that has changed, not the weather. Ratios are taken in logs, \code{r = log(G / R)},
+it marks a gauge that has changed, not the weather. Ratios are taken in logs, \code{log(G / R)},
 and reported as factors.
 }
 \details{
 \itemize{
-\item \code{typical_ratio}: \code{exp(median(r))}, with a bootstrap interval over water years; flagged
+\item \code{typical_ratio}: the exponential of the median log ratio, with a bootstrap interval over water years; flagged
 when the whole interval lies outside \code{limits}.
-\item \code{spread}: the median absolute deviation of \code{r}; reported, not flagged.
+\item \code{spread}: the median absolute deviation of the log ratio; reported, not flagged.
 \item \code{winter_summer}: the typical ratio in December to February over that in June to August;
 flagged below \code{limits[1]}, as winter under-catch.
 \item \code{trend}: Sen's slope of the annual log ratio, as per cent a decade; flagged beyond

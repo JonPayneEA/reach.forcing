@@ -300,3 +300,29 @@ test_that("an area a little off closes the gap, and says so", {
   expect_match(slow, "-13% at the nearer end")
   expect_match(slow, "a boundary drawn wrong, or groundwater crossing it, could explain the gap")
 })
+
+# Guard: a flow half a millimetre over the range was an excess, "likely" the rain
+test_that("a gap under 1% of the rain counts as closing, and says so", {
+  P <- mean(rain) * 365.25
+  E <- 1.5 * 365.25
+  top <- fu_flow(P, E, 1.5)
+  # 1% of about 1,461 mm is about 15 mm: 5 mm over is let go, and 25 mm is not.
+  at <- function(over, ...) {
+    balance_diagnosis(days, as_flow((top + over) / 365.25), list(gauges = rain), pet, 100, make_floods(),
+                      water_year_start = 1, ...)
+  }
+  small <- at(5)
+  expect_identical(small$gap$kind, "closes")
+  expect_equal(small$gap$gap_mm, 0)
+  expect_equal(small$gap$ignored_mm, 5, tolerance = 0.05)
+  expect_false(any(small$suspects$verdict == "likely"))
+  expect_output(print(small), "5 mm outside it, under 1% of the rain")
+  expect_identical(at(25)$gap$kind, "excess")
+  expect_equal(at(25)$gap$ignored_mm, 0)
+  expect_identical(at(5, small_gap = 0)$gap$kind, "excess")
+  expect_error(at(5, small_gap = -1), "small_gap")
+  # Under the range too: 2.5 to 3.1 mm a day is the range, so its foot less 5 mm.
+  low <- balance_diagnosis(days, as_flow((fu_flow(P, E, 3.5) - 5) / 365.25), list(gauges = rain), pet, 100,
+                           make_floods(), water_year_start = 1)
+  expect_identical(low$gap$kind, "closes")
+})

@@ -57,7 +57,7 @@
 #'   times are moved to the start of their step and its values put in mm per step, by the
 #'   file's own layout: an archive whose time stamp changed part way through would otherwise
 #'   put the last step before the change and the first after it at the same time. Without it,
-#'   times and values are as the files hold them.
+#'   the values are still put in mm per step, but the times are as the files hold them.
 #'
 #' @return A list of class `pdm_h19` with `grid` (cell-centre `x` and `y`, both increasing),
 #'   `time` (the time of every step, POSIXct in UTC), `radar` (a function of the step number
@@ -100,6 +100,13 @@ h19_radar <- function(files, extent, varname = NULL, layouts = NULL) {
   from_names <- !is.null(layouts) & !is.na(day)
   # The steps: from the file names (each day's 96 starts) where layouts are given and the name
   # carries a date; otherwise from each file's own times.
+  if (is.null(layouts)) {
+    units <- vapply(files, .h19_units, character(1), varname = varname)
+    factor[] <- vapply(units, function(u) if (is.na(u)) 1 else .h19_unit_factor(u), numeric(1))
+    bad <- which(is.na(factor))
+    .check(!length(bad), sprintf("%s is in units it cannot convert: '%s'. It reads mm and mm/h",
+                                 basename(files[bad[1]]), units[bad[1]]))
+  }
   index <- do.call(rbind, lapply(seq_along(files), function(k) {
     t <- if (from_names[k]) day[k] + 900 * (0:95) else .nc_times(files[k]) - shift[k]
     data.frame(file = files[k], time = t, factor = factor[[k]])
@@ -167,6 +174,14 @@ print.pdm_h19 <- function(x, ...) {
               format(min(x$time), "%Y-%m-%d %H:%M"), format(max(x$time), "%Y-%m-%d %H:%M"),
               length(x$grid$x), length(x$grid$y), diff(x$grid$x[1:2])))
   invisible(x)
+}
+
+# The units of a file's radar variable; NA where it holds none, as such a file is skipped later.
+.h19_units <- function(path, varname = NULL) {
+  nc <- ncdf4::nc_open(path)
+  on.exit(ncdf4::nc_close(nc), add = TRUE)
+  name <- tryCatch(.h19_variable_of(nc, varname), error = function(e) NA_character_)
+  if (is.na(name)) NA_character_ else nc$var[[name]]$units %||% ""
 }
 
 # The times of a NetCDF file's layers, from its time variable and units, in UTC.
