@@ -1,3 +1,9 @@
+# reach.forcing 0.13.0
+
+- `annual_rain()` adds up each gauge's rain by water year, and `average_annual_rain()` gives its average
+  annual rain with the standard error. A gap is made up at the year's own rate, and a year with too
+  many is left out.
+
 # reach.forcing 0.12.0
 
 ## Results that change
