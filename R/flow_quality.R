@@ -73,9 +73,9 @@ flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing"
   if (!any(counted)) return(empty("The flow's quality codes are all gaps."))
   flagged <- counted & !code %in% good
   q <- stats::quantile(flow[counted], c(0.5, 0.9, 0.99), names = FALSE)
-  band <- cut(flow, c(-Inf, q, Inf), right = FALSE,
-              labels = c("low (below Q50)", "medium (Q50 to Q10)", "high (Q10 to Q1)",
-                         "peaks (above Q1)"))
+  # Not cut(), which stops when two of the limits are equal, as where the flow is capped.
+  bands <- c("low (below Q50)", "medium (Q50 to Q10)", "high (Q10 to Q1)", "peaks (above Q1)")
+  band <- factor(bands[1L + (flow >= q[1]) + (flow >= q[2]) + (flow >= q[3])], levels = bands)
   codes <- sort(unique(code[flagged]))
   by_band <- do.call(rbind, lapply(levels(band), function(b) {
     k <- counted & band == b

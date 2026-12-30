@@ -1,3 +1,8 @@
+# reach.forcing 0.14.1
+
+* `flow_quality()` works on a flow capped for a tenth of the time, or a stream dry for nine tenths of it.
+  It stopped with "'breaks' are not unique".
+
 # reach.forcing 0.14.0
 
 * `h19_radar()` converts mm an hour to mm a step whether or not it is given `layouts`, and stops on units
