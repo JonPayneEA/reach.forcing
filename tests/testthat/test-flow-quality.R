@@ -56,3 +56,16 @@ test_that("few flags, flags spread, and no codes", {
   expect_identical(flow_quality(hours(1000), flow, rep("Missing", 1000))$verdict,
                    "no quality codes")
 })
+
+test_that("a stream often dry, or a flow held at one value, is judged by the bands it has", {
+  # Dry for 600 steps, then 1 to 400: Q50 is 0, Q10 is 300.1 and Q1 is 390.01.
+  flow <- c(rep(0, 600), 1:400)
+  q <- rep("Good", 1000)
+  q[991:1000] <- "Estimated"
+  fq <- flow_quality(hours(1000), flow, q)
+  expect_identical(fq$by_band$steps, c(0L, 900L, 90L, 10L))
+  expect_identical(fq$verdict, "flags gather at the peaks")
+  # A flow held at one value has only the top band.
+  flat <- flow_quality(hours(1000), rep(2, 1000), q)
+  expect_identical(flat$by_band$steps, c(0L, 0L, 0L, 1000L))
+})
