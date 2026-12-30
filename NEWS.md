@@ -1,3 +1,8 @@
+# reach.forcing 0.14.2
+
+* `compare_rain()` takes gauges with a space in their names. It turned "Hill Farm" into "Hill.Farm" part way
+  through, and stopped.
+
 # reach.forcing 0.14.1
 
 * `flow_quality()` works on a flow capped for a tenth of the time, or a stream dry for nine tenths of it.

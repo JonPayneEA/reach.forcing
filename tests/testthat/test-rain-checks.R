@@ -244,3 +244,17 @@ test_that("a flood-windows panel draws from find_events output, with and without
     }
   }
 })
+
+test_that("a gauge's name with a space in it is kept as it is", {
+  set.seed(5)
+  a <- stats::rexp(200)
+  b <- stats::rexp(200)
+  rains <- list("Hill Farm" = a, "Mill Lane" = b, avg = 0.25 * a + 0.75 * b)
+  event_rain <- cbind(c(10, 12, 8), c(10, 8, 12), c(10, 9, 11))
+  floods <- data.frame(rain_start = c(1, 50, 100), rain_end = c(10, 60, 110),
+                       peak_flow = c(3, 2, 1))
+  gauges <- c("Hill Farm", "Mill Lane")
+  w <- .rain_weights(rains, gauges, list(), event_rain, floods, "given")
+  expect_identical(colnames(w$G), gauges)
+  expect_equal(w$weight_sets$avg, c("Hill Farm" = 0.25, "Mill Lane" = 0.75))
+})

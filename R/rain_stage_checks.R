@@ -395,7 +395,7 @@
   list2env(ctx, environment())
 
   say("How closely the river follows each series")
-  response <- gauge_response(as.data.frame(rains),
+  response <- gauge_response(as.data.frame(rains, check.names = FALSE),
                              flow,
                              grid$time,
                              dt = step_hours,
@@ -543,7 +543,7 @@
     reach.viz::flood_plot(c(0.5, length(names_r) + 0.5), yr, type = "n", log = "y", xaxt = "n",
                           xlab = "", ylab = "Event runoff ratio (quick flow / rain, log scale)")
     graphics::abline(h = 1, lty = 2, col = .colour("threshold"))
-    graphics::boxplot(as.data.frame(seen),
+    graphics::boxplot(as.data.frame(seen, check.names = FALSE),
                       add = TRUE,
                       axes = FALSE,
                       col = ifelse(is_average, shades[1], shades[2]),
