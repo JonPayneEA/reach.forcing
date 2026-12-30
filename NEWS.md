@@ -1,3 +1,8 @@
+# reach.forcing 0.14.3
+
+* `compare_rain()` runs when a rain gauge has no position. It leaves out the averages that need one, says so, and
+  averages the gauges equally. It stopped before if there was a catchment boundary.
+
 # reach.forcing 0.14.2
 
 * `compare_rain()` takes gauges with a space in their names. It turned "Hill Farm" into "Hill.Farm" part way

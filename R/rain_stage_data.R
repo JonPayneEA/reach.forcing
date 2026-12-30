@@ -425,11 +425,9 @@
   built_se <- list()
   if (is.null(boundary)) {
     for (m in surface_methods) skip_method(m, "it needs the catchment boundary")
+  } else if (!have_positions) {
+    for (m in surface_methods) skip_method(m, "it needs every gauge's x and y")
   } else if (any(surface_methods %in% rain_methods)) {
-    if (!have_positions) {
-      stop("The multiquadric average needs every gauge's x and y in the gauges table.",
-           call. = FALSE)
-    }
     located <- data.frame(id = gauge_names, x = gauges$x, y = gauges$y)
     wet_steps <- which(rowSums(G > 0, na.rm = TRUE) > 0)
     # Dry steps are 0 where some gauge reports, missing where none does.
