@@ -76,8 +76,8 @@
     skip("equal_all", "every gauge has a Thiessen weight, so it would be the same as equal")
   }
   if (!length(inside)) {
-    skip("thiessen", "no Thiessen weights were given and there is no boundary to make them")
-    skip("equal", "no Thiessen weights were given and there is no boundary to make them")
+    skip("thiessen", "no Thiessen weights were given, and working them out needs a boundary and positions")
+    skip("equal", "no Thiessen weights were given, and working them out needs a boundary and positions")
   }
   list(thiessen_weights = thiessen_weights, thiessen_source = thiessen_source,
        weights = weights[intersect(names(weights), rain_methods)], skipped = skipped)

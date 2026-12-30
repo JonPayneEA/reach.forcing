@@ -36,3 +36,40 @@ test_that("the ranking leaves a session with no random state without one", {
   .rain_rank(measures, data.frame(), 5L, redraw, draws = 5L)
   expect_false(exists(name, envir = globalenv()))
 })
+
+test_that("compare_rain() runs on gauges with no positions, and says what it could not build", {
+  folder <- withr::local_tempdir()
+  data <- file.path(folder, "data")
+  dir.create(data)
+  time <- seq(as.POSIXct("2015-10-01", tz = "UTC"), by = 3600, length.out = 366 * 24)
+  hour <- seq_along(time)
+  # A day's rain every ten days, the same at the three gauges bar a scale of 1, 1.1 and 0.9; the
+  # flow follows it, falling away over the days between.
+  wet <- as.numeric((hour %% 240) < 24)
+  flow <- 1 + 5 * as.numeric(stats::filter(wet, 0.98, method = "recursive")) / 24
+  series <- function(name, value) {
+    data.table::fwrite(data.frame(time = format(time, "%Y-%m-%d %H:%M:%S"), value = value),
+                       file.path(data, name))
+  }
+  series("flow.csv", flow)
+  series("pet.csv", rep(0.05, length(time)))
+  for (k in 1:3) series(paste0("g", k, ".csv"), wet * c(1, 1.1, 0.9)[k])
+  writeLines(c("x,y", "400000,200000", "408000,200000", "408000,208000", "400000,208000",
+               "400000,200000"), file.path(data, "boundary.csv"))
+  file.copy(system.file("examples", "rain_short.yml", package = "reach.forcing"),
+            file.path(folder, "rain.yml"))
+  gauges <- lapply(1:3, function(k) {
+    list(name = paste0("g", k), file = paste0("g", k, ".csv"), x = NA, y = NA)
+  })
+  wanted <- list(area_km2 = 64, step_hours = 1, catchment_boundary = "boundary.csv",
+                 period_from = "2015-10-01", period_to = "2016-10-01", gauge_source = "files",
+                 flow_file = "flow.csv", pet_file = "pet.csv", gauges = gauges)
+  for (n in names(wanted)) {
+    reach.utils::set_yaml_setting(file.path(folder, "rain.yml"), n, wanted[[n]])
+  }
+  suppressWarnings(suppressMessages(compare_rain(folder)))
+  summary <- paste(readLines(file.path(folder, "1_rain", "summary.md")), collapse = " ")
+  expect_match(summary, "equal_all")
+  expect_match(summary, "multiquadric (it needs every gauge's x and y)", fixed = TRUE)
+  expect_match(summary, "thiessen (no Thiessen weights were given", fixed = TRUE)
+})
