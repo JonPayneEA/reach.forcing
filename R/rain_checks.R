@@ -292,7 +292,7 @@
   }
   # The radar-based series are not weightings of the gauges, so they are left out.
   averages <- setdiff(names_r, c(gauge_series, .rain_radar_series))
-  G <- as.matrix(as.data.frame(rains[gauge_series]))
+  G <- as.matrix(as.data.frame(rains[gauge_series], check.names = FALSE))
   given <- weights[intersect(names(weights), averages)]
   for (n in names(given)) {
     bad <- setdiff(names(given[[n]]), gauge_series)
